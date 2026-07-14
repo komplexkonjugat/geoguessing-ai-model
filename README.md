@@ -106,6 +106,45 @@ python -m geoai.predict_coordinates \
 
 With the current city-focused Nordic data, treat coordinate predictions as approximate regional estimates; a future image-retrieval model will be better for street-level precision.
 
+### Spherical flow model and uncertainty
+
+The spherical flow model is a separate probabilistic coordinate model; it does not replace or change the deterministic coordinate-vector model or its checkpoints. It learns an image-conditioned tangent vector field on the unit sphere with conditional Riemannian flow matching. Training paths run from uniform spherical noise at `s=0` to the true GPS unit vector at `s=1`, and prediction follows that field with exponential-map steps that stay on the sphere.
+
+```bash
+python -m geoai.train_spherical_flow \
+  --manifest data/world.curated.jsonl \
+  --output artifacts/spherical-flow-resnet18.pt \
+  --epochs 15 --batch-size 32 --device cuda
+python -m geoai.predict_spherical_flow \
+  --checkpoint artifacts/spherical-flow-resnet18.pt \
+  --image /path/to/image.jpg --samples 64 --steps 80 \
+  --guidance-scale 1.0 --seed 7 --device cuda
+python -m geoai.predict_spherical_flow \
+  --checkpoint artifacts/spherical-flow-resnet18.pt \
+  --image /path/to/image.jpg --format json --include-samples
+python -m geoai.evaluate_spherical_flow \
+  --checkpoint artifacts/spherical-flow-resnet18.pt \
+  --manifest data/world.curated.jsonl --split test \
+  --samples 64 --steps 80 \
+  --output artifacts/spherical-flow-test-report.json --device cuda
+```
+
+`--samples` is the number of generated coordinate hypotheses. More samples describe the learned distribution more densely but require more flow evaluations. `--steps` controls the exponential-Euler integration resolution and defaults to 80. `--guidance-scale 1.0` is the ordinary image-conditional model; `0.0` is unconditional, and other values apply classifier-free guidance using `v_uncond + scale * (v_cond - v_uncond)`.
+
+The default point estimate is the **spherical medoid**: the generated sample with the smallest total great-circle distance to all other samples. It remains a valid generated mode even when normalized averaging would fall between distant modes. Prediction reports median and p90 sample radii around that medoid. Evaluation also reports the spherical energy score in kilometres,
+
+```text
+E[d(X, y)] - 0.5 E[d(X, X')],
+```
+
+which assesses both sample accuracy and spread. These generated samples can represent asymmetric or multimodal uncertainty; they are not Gaussian latitude/longitude error bars, likelihoods, or NLL estimates.
+
+For the Nordic pipeline, run `bash scripts/train_nordic_spherical_flow.sh`. Its epochs, batch size, workers, validation/evaluation samples, integration steps, device, manifest, and output directory are configurable with `SPHERICAL_FLOW_EPOCHS`, `SPHERICAL_FLOW_BATCH_SIZE`, `SPHERICAL_FLOW_WORKERS`, `SPHERICAL_FLOW_SAMPLES`, `SPHERICAL_FLOW_STEPS`, `DEVICE`, `NORDIC_SPHERICAL_FLOW_MANIFEST`, and `SPHERICAL_FLOW_ARTIFACT_DIR`.
+
+**Data limitation:** small, city-focused Nordic training data cannot support reliable global uncertainty estimates. Samples from such a checkpoint describe only what that restricted dataset taught the model and must not be interpreted as globally calibrated coverage.
+
+The approach is conceptually informed by *Around the World in 80 Timesteps: A Generative Approach to Global Visual Geolocation*. The implementation here is native to this repository and uses its existing coordinate convention, manifests, transforms, and PyTorch CLI style.
+
 ### Expanded Nordic daemon
 
 The larger Nordic run adds 25 geographically distributed regions, repairs the
