@@ -1,0 +1,17 @@
+# name	country	min_lon,min_lat,max_lon,max_lat
+stockholm	SE	17.6,59.1,18.3,59.5
+gothenburg	SE	11.6,57.5,12.3,57.9
+malmo	SE	12.8,55.4,13.3,55.8
+umea	SE	20.0,63.7,20.5,64.0
+oslo	NO	10.4,59.7,10.9,60.0
+bergen	NO	5.0,60.25,5.6,60.55
+trondheim	NO	10.1,63.3,10.7,63.6
+tromso	NO	18.6,69.5,19.3,69.8
+copenhagen	DK	12.2,55.5,12.9,55.9
+aarhus	DK	10.0,56.0,10.5,56.35
+odense	DK	10.1,55.25,10.65,55.55
+aalborg	DK	9.7,57.0,10.4,57.35
+helsinki	FI	24.7,60.1,25.3,60.4
+tampere	FI	23.5,61.35,24.0,61.65
+turku	FI	22.0,60.3,22.6,60.7
+oulu	FI	25.2,64.8,25.7,65.2

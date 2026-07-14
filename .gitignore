@@ -1,0 +1,34 @@
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+systemd/*.env
+!systemd/*.env.example
+*.pem
+*.key
+
+# Generated imagery, manifests, map tiles, models, and reports
+data/
+artifacts/
+
+# Python environments, builds, tests, and type-checking caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Editor and operating-system files
+.idea/
+.vscode/
+.agents/
+.codex/
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,62 @@
+# name\tcountry\tmin_lon,min_lat,max_lon,max_lat\toptional_max_images
+# Existing regions are included so their downloaded manifests are reused.
+stockholm	SE	17.6,59.1,18.3,59.5
+gothenburg	SE	11.6,57.5,12.3,57.9
+malmo	SE	12.8,55.4,13.3,55.8
+umea	SE	20.0,63.7,20.5,64.0
+oslo	NO	10.4,59.7,10.9,60.0
+bergen	NO	5.0,60.25,5.6,60.55
+trondheim	NO	10.1,63.3,10.7,63.6
+tromso	NO	18.6,69.5,19.3,69.8
+copenhagen	DK	12.2,55.5,12.9,55.9
+aarhus	DK	10.0,56.0,10.5,56.35
+odense	DK	10.1,55.25,10.65,55.55
+aalborg	DK	9.7,57.0,10.4,57.35
+helsinki	FI	24.7,60.1,25.3,60.4
+tampere	FI	23.5,61.35,24.0,61.65
+turku	FI	22.0,60.3,22.6,60.7
+oulu	FI	25.2,64.8,25.7,65.2
+# New coverage: secondary cities and geographically distinct parts of each country.
+uppsala	SE	17.35,59.75,17.95,60.10
+linkoping	SE	15.35,58.25,15.85,58.55
+orebro	SE	14.85,59.15,15.40,59.45
+sundsvall	SE	17.05,62.25,17.65,62.55
+lulea	SE	21.85,65.45,22.45,65.75
+kiruna	SE	20.00,67.65,20.55,68.05
+visby	SE	17.95,57.52,18.48,57.78
+stavanger	NO	5.40,58.75,6.05,59.05
+kristiansand	NO	7.75,58.00,8.35,58.35
+fredrikstad	NO	10.75,59.05,11.35,59.40
+drammen	NO	10.00,59.60,10.65,59.95
+lillehammer	NO	10.25,61.00,10.85,61.35
+bodo	NO	14.10,67.15,14.75,67.45
+narvik	NO	17.95,68.30,18.70,68.70
+esbjerg	DK	8.20,55.35,8.85,55.70
+randers	DK	9.90,56.30,10.60,56.75
+roskilde	DK	11.80,55.50,12.35,55.85
+viborg	DK	9.15,56.30,9.80,56.70
+ronne	DK	14.50,55.00,15.10,55.35
+jyvaskyla	FI	25.35,62.05,26.05,62.45
+kuopio	FI	27.25,62.70,28.00,63.15
+lahti	FI	25.40,60.85,26.05,61.30
+rovaniemi	FI	25.35,66.30,26.25,66.75
+vaasa	FI	20.85,63.00,21.55,63.35
+joensuu	FI	29.35,62.40,30.10,62.85
+# Rural and small-town road coverage. The optional fourth column caps each at
+# 800 candidates so these broad areas complement rather than dominate cities.
+dalarnas_landsbygd	SE	14.00,60.30,14.70,60.70	800
+smalands_landsbygd	SE	14.20,57.00,14.90,57.50	800
+norrbotten_landsbygd	SE	20.50,66.10,21.20,66.60	800
+varmland_landsbygd	SE	12.50,59.50,13.20,60.00	800
+hardanger	NO	6.10,60.00,6.80,60.50	800
+gudbrandsdalen	NO	9.40,61.50,10.10,62.00	800
+lofoten	NO	13.50,68.10,14.20,68.50	800
+telemark	NO	8.10,59.30,8.80,59.80	800
+vestjylland	DK	8.20,56.40,8.90,56.90	800
+sonderjylland	DK	8.60,55.20,9.30,55.70	800
+sjælland_landsbygd	DK	11.30,55.40,12.00,55.90	800
+nordjylland_landsbygd	DK	9.00,57.30,9.70,57.80	800
+finlands_sjöland	FI	26.00,61.50,26.70,62.00	800
+östra_finland	FI	28.50,62.00,29.20,62.50	800
+finska_lappland	FI	24.50,67.00,25.20,67.50	800
+österbotten	FI	22.10,63.50,22.80,64.00	800

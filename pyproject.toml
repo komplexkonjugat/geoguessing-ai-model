@@ -1,0 +1,27 @@
+[project]
+name = "geoduels-geoai"
+version = "0.1.0"
+description = "Open-imagery country geolocation training pipeline for GeoDuels"
+requires-python = ">=3.11"
+dependencies = [
+  "mercantile>=1.2",
+  "Pillow>=10.0",
+  "requests>=2.31",
+  "vt2geojson>=0.2",
+]
+
+[project.optional-dependencies]
+train = [
+  "torch>=2.2",
+  "torchvision>=0.17",
+]
+test = ["pytest>=8.0"]
+
+[project.scripts]
+geoai = "geoai.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["geoai*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

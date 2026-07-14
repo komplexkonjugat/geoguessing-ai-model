@@ -1,0 +1,16 @@
+[Unit]
+Description=GeoAI expanded Nordic imagery collection and retraining
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/jeppe/Documents/Kod/geoguessr-ai
+EnvironmentFile=%h/.config/geoguessr-ai/nordic-expansion.env
+ExecStart=/usr/bin/env bash /home/jeppe/Documents/Kod/geoguessr-ai/scripts/run_nordic_expansion_daemon.sh
+Restart=on-failure
+RestartSec=120
+Nice=10
+
+[Install]
+WantedBy=default.target

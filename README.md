@@ -1,0 +1,145 @@
+# GeoDuels GeoAI
+
+This is a local, open-imagery data pipeline for a country-level screenshot classifier. It deliberately does **not** collect, cache, or train on Google Street View imagery. Google/GeoGuessr screenshots may be passed to the local prediction command for personal evaluation, but must not be systematically captured or added to the training dataset.
+
+## Setup
+
+```bash
+cd /home/jeppe/Documents/Kod/geoguessr-ai
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e '.[train,test]'
+pytest
+```
+
+All downloaded images, boundary files, manifests, and checkpoints belong below `data` or `artifacts`; both are ignored by Git. Keep the Mapillary token in your shell environment, never a tracked file:
+
+```bash
+export MAPILLARY_ACCESS_TOKEN='...'
+```
+
+## Build a dataset
+
+Collect one bounded area at a time. `bbox` is `min_lon,min_lat,max_lon,max_lat`.
+
+```bash
+geoai collect-mapillary \
+  --bbox 17.6,59.1,18.3,59.5 --max-images 2000 \
+  --output data/stockholm.raw.jsonl
+```
+
+Download a country-boundary GeoJSON with an `ISO_A2` property (for example, Natural Earth Admin 0 Countries) into `data/countries.geojson`, then label without a reverse-geocoding API:
+
+```bash
+geoai label-countries \
+  --input data/stockholm.raw.jsonl --boundaries data/countries.geojson \
+  --output data/stockholm.labelled.jsonl
+geoai download \
+  --input data/stockholm.labelled.jsonl --images-dir data/images \
+  --output data/stockholm.downloaded.jsonl
+geoai curate \
+  --input data/stockholm.downloaded.jsonl --output data/stockholm.curated.jsonl \
+  --min-distance-metres 75 --max-per-country 2000
+```
+
+Repeat collection across geographically diverse areas, concatenate the curated JSONL files, and use only the final manifest for model work. The curation command removes nearby frames in the same sequence, removes visual near-duplicates, balances country counts, and assigns deterministic 0.25-degree spatial train/validation/test cells.
+
+Every manifest record retains source, image ID, URL, author, licence, exact latitude/longitude, country, optional source-region label, sequence, and timestamp. Retain that manifest with any exported dataset so attribution and removals remain traceable. The Nordic pipeline writes region labels such as `stockholm`, `oslo`, and `helsinki`, ready for a future city/region classifier or coordinate-retrieval model.
+
+## Train and predict
+
+The baseline is a pretrained ResNet-18 country classifier. It uses complete frames letterboxed to 320×320 rather than a centre crop. It is intended as a cheap baseline; replace it with a CLIP/DINOv2 encoder only after measuring the baseline on the spatial test split and a separately maintained private screenshot benchmark.
+
+```bash
+python -m geoai.train \
+  --manifest data/world.curated.jsonl --output artifacts/country-resnet18.pt --epochs 10
+python -m geoai.predict \
+  --checkpoint artifacts/country-resnet18.pt --image /path/to/screenshot.png --top-k 5
+python -m geoai.evaluate \
+  --checkpoint artifacts/country-resnet18.pt --manifest data/world.curated.jsonl \
+  --split test --output artifacts/spatial-test-report.json
+python -m geoai.explain \
+  --checkpoint artifacts/country-resnet18.pt --image /path/to/screenshot.png \
+  --output artifacts/screenshot-gradcam.jpg --actual-country SE --panel-size 640 --device cpu
+```
+
+The prediction command reads only a local file and performs no upload. It returns country ISO codes and confidence scores. The evaluation command reports held-out spatial top-1/top-5 accuracy, per-country top-1 accuracy, and expected calibration error. The explanation command writes a large panel with the source image, exact model crop, Grad-CAM overlay, and top-3 confidence bars. It visualises influential pixels, not verified model reasoning.
+
+Collection checkpoints are resumable: selected vector-tile IDs are saved before metadata fetching, successfully hydrated rows are appended immediately, and the training script reuses any completed `*.curated.jsonl` region.
+
+For city-sized collection regions, the runner re-splits the combined manifest with 0.05-degree spatial cells before training. This preserves separate train, validation, and test coverage in every country without downloading data again.
+
+## Nordic model and logout-safe daemon
+
+`scripts/start_nordic_training.sh` builds a separate Finland/Sweden/Norway/Denmark model from 16 region samples defined in `configs/nordic-regions.tsv`. Its checkpoints and datasets are separate from the starter model, and it resumes any completed region after interruption.
+
+Mapillary tile, metadata, and thumbnail failures are retried; tiles/images that remain unavailable are skipped and reported so one transient API error does not abort the whole run.
+
+To run it interactively:
+
+```bash
+export MAPILLARY_ACCESS_TOKEN='your-private-token'
+DEVICE=cuda NORDIC_IMAGES_PER_REGION=1000 NORDIC_EPOCHS=15 \
+  bash scripts/start_nordic_training.sh
+```
+
+To keep it running after logout, install the user service, place the private token in the generated user-only environment file, enable user lingering, then start the unit:
+
+```bash
+bash scripts/install_nordic_daemon.sh
+nano ~/.config/geoguessr-ai/nordic.env
+loginctl enable-linger "$USER"
+systemctl --user enable --now geoguessr-ai-nordic.service
+```
+
+Monitor it with `journalctl --user -u geoguessr-ai-nordic.service -f`; stop it with `systemctl --user stop geoguessr-ai-nordic.service`.
+
+### Coordinate model
+
+The Nordic manifest already contains every image's GPS target, so coordinate training reuses downloaded data and needs no Mapillary collection. It predicts a latitude/longitude point through a 3D Earth-vector regression head and reports kilometre error on the held-out test split:
+
+```bash
+DEVICE=cuda COORD_EPOCHS=15 bash scripts/train_nordic_coordinates.sh
+python -m geoai.predict_coordinates \
+  --checkpoint artifacts/nordic/nordic-coordinate-resnet18.pt --image /path/to/image.jpg --device cuda
+```
+
+With the current city-focused Nordic data, treat coordinate predictions as approximate regional estimates; a future image-retrieval model will be better for street-level precision.
+
+### Expanded Nordic daemon
+
+The larger Nordic run adds 25 geographically distributed regions, repairs the
+Norway `-99` country label using the configured collection country, rebuilds the
+dataset, and trains new country and coordinate models in `artifacts/nordic-expanded`.
+From a terminal where `MAPILLARY_ACCESS_TOKEN` is already exported, install and
+start its logout-safe user service with:
+
+```bash
+bash scripts/install_nordic_expansion_daemon.sh
+```
+
+The installer writes the token only to
+`~/.config/geoguessr-ai/nordic-expansion.env` with owner-only permissions.
+Monitor it with:
+
+```bash
+journalctl --user -fu geoguessr-ai-nordic-expansion.service
+```
+
+### One-command starter run
+
+The script automatically downloads Natural Earth's public-domain country boundaries if needed, discovers candidates through Mapillary's zoom-14 vector tiles, then uses small per-image Graph requests only for selected thumbnail metadata. This avoids unreliable dense bbox image searches. The starter run currently trains on Stockholm, Berlin, and Tokyo. It needs a Mapillary token in your terminal, never in the script:
+
+```bash
+export MAPILLARY_ACCESS_TOKEN='MLY|...'
+bash scripts/start_training.sh
+```
+
+Use `DEVICE=cuda` on a CUDA-capable machine, or adjust the collection/training size with `IMAGES_PER_REGION=2000 EPOCHS=10`. The runner waits 0.25 seconds between vector-tile and metadata requests, retries timeouts four times, and uses a 60-second read timeout; override those with `MAPILLARY_PAUSE_SECONDS` and `MAPILLARY_TIMEOUT_SECONDS` if needed.
+
+## Data/usage guardrails
+
+- Use Mapillary only through its documented API and comply with its current terms and CC-BY-SA attribution obligations.
+- Check each Panoramax instance's advertised licence before adding it; use the same manifest fields as Mapillary.
+- Do not scrape, mass-download, store, or create training data from Google Maps/Street View.
+- Treat the Google/GeoGuessr screenshot benchmark as evaluation-only unless you have explicit rights to use images for training.

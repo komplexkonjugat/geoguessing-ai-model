@@ -1,0 +1,16 @@
+[Unit]
+Description=GeoAI Nordic imagery collection and model training
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/jeppe/Documents/Kod/geoguessr-ai
+EnvironmentFile=-%h/.config/geoguessr-ai/nordic.env
+ExecStart=/usr/bin/env bash /home/jeppe/Documents/Kod/geoguessr-ai/scripts/run_nordic_daemon.sh
+Restart=on-failure
+RestartSec=60
+Nice=10
+
+[Install]
+WantedBy=default.target
