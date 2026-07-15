@@ -86,3 +86,10 @@ def test_spherical_medoid_is_a_sample_and_energy_score_has_expected_values():
     expected = 0.25 * math.pi * EARTH_RADIUS_KM
     assert abs(spherical_energy_score(bimodal, east).item() - expected) < 1e-3
     assert torch.allclose(angular_distance(east, north), torch.tensor(math.pi / 2), atol=1e-6)
+
+
+def test_angular_distance_broadcasts_one_target_across_samples():
+    samples = torch.tensor([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+    target = torch.tensor([1.0, 0.0, 0.0])
+    distances = angular_distance(samples, target)
+    assert torch.allclose(distances, torch.tensor([0.0, math.pi / 2]), atol=1e-6)

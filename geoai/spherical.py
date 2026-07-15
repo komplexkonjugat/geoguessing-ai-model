@@ -116,6 +116,7 @@ def angular_distance(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
     """Great-circle angular distance in radians with broadcast batch dimensions."""
     first = project_to_sphere(x)
     second = project_to_sphere(y)
+    first, second = torch.broadcast_tensors(first, second)
     dot = (first * second).sum(dim=-1).clamp(-1.0, 1.0)
     cross_norm = torch.cross(first, second, dim=-1).norm(dim=-1)
     return torch.atan2(cross_norm, dot)
