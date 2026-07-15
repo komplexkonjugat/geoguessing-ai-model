@@ -26,10 +26,17 @@ def _iter_rings(geometry: dict):
 
 
 def draw_schematic_map(
-    actual_lat: float, actual_lon: float, predicted_lat: float, predicted_lon: float, size: int, boundaries: Path
+    actual_lat: float,
+    actual_lon: float,
+    predicted_lat: float,
+    predicted_lon: float,
+    size: int,
+    boundaries: Path,
+    uncertainty_contours: list[tuple[int, list[tuple[float, float]]]] | None = None,
 ) -> Image.Image:
     """Draw a local equirectangular map and both points without web-map dependencies."""
     points = [(actual_lat, actual_lon), (predicted_lat, predicted_lon)]
+    points.extend(point for _, contour in uncertainty_contours or [] for point in contour)
     min_lat, max_lat = min(lat for lat, _ in points), max(lat for lat, _ in points)
     min_lon, max_lon = min(lon for _, lon in points), max(lon for _, lon in points)
     lat_pad, lon_pad = max(1.5, (max_lat - min_lat) * 0.45), max(2.0, (max_lon - min_lon) * 0.45)
@@ -60,13 +67,28 @@ def draw_schematic_map(
                 if len(mapped) > 2:
                     draw.polygon(mapped, fill="#dbe8cc", outline="#5e7558", width=1)
 
+    contour_colors = {1: "#482878", 2: "#31688e", 3: "#1f9e89"}
+    for sigma, contour in reversed(uncertainty_contours or []):
+        mapped = [project(*point) for point in contour]
+        if len(mapped) > 2:
+            draw.line(mapped + [mapped[0]], fill=contour_colors[sigma], width=max(2, size // 140))
+
+    if uncertainty_contours:
+        legend_width = max(68, size // 5)
+        legend_height = max(54, size // 7)
+        draw.rounded_rectangle((7, 7, 7 + legend_width, 7 + legend_height), radius=5, fill="#f8fafc")
+        for index, sigma in enumerate((1, 2, 3)):
+            y = 19 + index * max(14, size // 32)
+            draw.line((15, y, 34, y), fill=contour_colors[sigma], width=3)
+            draw.text((40, y - 6), f"{sigma}σ", fill="#172033", font=ImageFont.load_default(size=12))
+
     actual = project(actual_lat, actual_lon)
     predicted = project(predicted_lat, predicted_lon)
     draw.line((*actual, *predicted), fill="#3c4050", width=3)
     radius = max(7, size // 45)
-    draw.ellipse((actual[0] - radius, actual[1] - radius, actual[0] + radius, actual[1] + radius), fill="#22c55e", outline="white", width=2)
-    draw.line((predicted[0] - radius, predicted[1] - radius, predicted[0] + radius, predicted[1] + radius), fill="#f97316", width=4)
-    draw.line((predicted[0] - radius, predicted[1] + radius, predicted[0] + radius, predicted[1] - radius), fill="#f97316", width=4)
+    draw.ellipse((actual[0] - radius, actual[1] - radius, actual[0] + radius, actual[1] + radius), fill="#1f9e89", outline="white", width=2)
+    draw.line((predicted[0] - radius, predicted[1] - radius, predicted[0] + radius, predicted[1] + radius), fill="#482878", width=4)
+    draw.line((predicted[0] - radius, predicted[1] + radius, predicted[0] + radius, predicted[1] - radius), fill="#482878", width=4)
     return canvas
 
 
@@ -79,11 +101,12 @@ def _world_pixel(lat: float, lon: float, zoom: int) -> tuple[float, float]:
     return x, y
 
 
-def _map_zoom(actual: tuple[float, float], predicted: tuple[float, float], size: int) -> int:
+def _map_zoom(points: list[tuple[float, float]], size: int) -> int:
     """Choose the closest zoom that leaves meaningful context around both pins."""
     for zoom in range(14, 1, -1):
-        first, second = _world_pixel(*actual, zoom), _world_pixel(*predicted, zoom)
-        width, height = abs(first[0] - second[0]), abs(first[1] - second[1])
+        projected = [_world_pixel(*point, zoom) for point in points]
+        width = max(point[0] for point in projected) - min(point[0] for point in projected)
+        height = max(point[1] for point in projected) - min(point[1] for point in projected)
         if max(width, height) * 1.7 + 70 <= size:
             return zoom
     return 2
@@ -115,11 +138,21 @@ def _get_osm_tile(zoom: int, x: int, y: int, cache_dir: Path) -> Image.Image:
     return tile
 
 
-def draw_osm_map(actual: tuple[float, float], predicted: tuple[float, float], size: int, cache_dir: Path) -> Image.Image:
+def draw_osm_map(
+    actual: tuple[float, float],
+    predicted: tuple[float, float],
+    size: int,
+    cache_dir: Path,
+    uncertainty_contours: list[tuple[int, list[tuple[float, float]]]] | None = None,
+) -> Image.Image:
     """Render a real OpenStreetMap Standard map around actual/predicted locations."""
-    zoom = _map_zoom(actual, predicted, size)
+    points = [actual, predicted]
+    points.extend(point for _, contour in uncertainty_contours or [] for point in contour)
+    zoom = _map_zoom(points, size)
     actual_px, predicted_px = _world_pixel(*actual, zoom), _world_pixel(*predicted, zoom)
-    center_x, center_y = (actual_px[0] + predicted_px[0]) / 2, (actual_px[1] + predicted_px[1]) / 2
+    projected = [_world_pixel(*point, zoom) for point in points]
+    center_x = (min(point[0] for point in projected) + max(point[0] for point in projected)) / 2
+    center_y = (min(point[1] for point in projected) + max(point[1] for point in projected)) / 2
     left, top = round(center_x - size / 2), round(center_y - size / 2)
     right, bottom = left + size, top + size
     first_tile_x, first_tile_y = math.floor(left / 256), math.floor(top / 256)
@@ -133,11 +166,22 @@ def draw_osm_map(actual: tuple[float, float], predicted: tuple[float, float], si
     draw = ImageDraw.Draw(result)
     actual_screen = actual_px[0] - left, actual_px[1] - top
     predicted_screen = predicted_px[0] - left, predicted_px[1] - top
+    contour_colors = {1: "#482878", 2: "#31688e", 3: "#1f9e89"}
+    for sigma, contour in reversed(uncertainty_contours or []):
+        mapped = [(_world_pixel(*point, zoom)[0] - left, _world_pixel(*point, zoom)[1] - top) for point in contour]
+        if len(mapped) > 2:
+            draw.line(mapped + [mapped[0]], fill=contour_colors[sigma], width=max(2, size // 140))
     draw.line((*actual_screen, *predicted_screen), fill="#28344d", width=4)
     radius = max(7, size // 45)
-    draw.ellipse((actual_screen[0] - radius, actual_screen[1] - radius, actual_screen[0] + radius, actual_screen[1] + radius), fill="#22c55e", outline="white", width=2)
-    draw.line((predicted_screen[0] - radius, predicted_screen[1] - radius, predicted_screen[0] + radius, predicted_screen[1] + radius), fill="#ef5b00", width=4)
-    draw.line((predicted_screen[0] - radius, predicted_screen[1] + radius, predicted_screen[0] + radius, predicted_screen[1] - radius), fill="#ef5b00", width=4)
+    draw.ellipse((actual_screen[0] - radius, actual_screen[1] - radius, actual_screen[0] + radius, actual_screen[1] + radius), fill="#1f9e89", outline="white", width=2)
+    draw.line((predicted_screen[0] - radius, predicted_screen[1] - radius, predicted_screen[0] + radius, predicted_screen[1] + radius), fill="#482878", width=4)
+    draw.line((predicted_screen[0] - radius, predicted_screen[1] + radius, predicted_screen[0] + radius, predicted_screen[1] - radius), fill="#482878", width=4)
+    if uncertainty_contours:
+        draw.rounded_rectangle((7, 7, 92, 67), radius=5, fill="white")
+        for index, sigma in enumerate((1, 2, 3)):
+            y = 19 + index * 16
+            draw.line((15, y, 34, y), fill=contour_colors[sigma], width=3)
+            draw.text((40, y - 6), f"{sigma}σ", fill="#172033", font=ImageFont.load_default(size=12))
     draw.rounded_rectangle((7, size - 28, 238, size - 6), radius=5, fill=(255, 255, 255, 210))
     draw.text((12, size - 24), "© OpenStreetMap contributors", fill="#222222", font=ImageFont.load_default(size=13))
     return result
