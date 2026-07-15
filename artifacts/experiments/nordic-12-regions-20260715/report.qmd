@@ -1,0 +1,687 @@
+---
+title: "Deterministic Coordinate Regression versus Spherical Flow Matching on a 12-Region Nordic Benchmark"
+author: "komplexkonjugat"
+date: "15 July 2026"
+date-format: "D MMMM YYYY"
+lang: en
+keywords:
+  - visual geolocation
+  - coordinate regression
+  - spherical flow matching
+  - uncertainty estimation
+abstract: |
+  This evaluation compares a deterministic coordinate regressor with an image-conditioned spherical-flow model on a fixed snapshot of 8,780 Nordic street images. Both systems use ImageNet-pretrained ResNet-18 encoders and were trained for 100 interleaved epochs under equal measured training time. Checkpoints were selected by spatial-validation mean great-circle error and evaluated on a terminal 591-image holdout. The deterministic model achieved lower holdout mean, median, and p90 errors (142.2, 88.9, and 365.7 km) than spherical flow (188.7, 117.6, and 493.9 km). Paired bootstrap intervals exclude zero for all three differences. Spherical flow nevertheless produced useful sample-based uncertainty and strong typical-case performance in Norway. The principal distinction is therefore not training cost but reliability: flow remains competitive near the center of the error distribution while exhibiting a substantially heavier failure tail.
+format:
+  pdf:
+    documentclass: article
+    pdf-engine: pdflatex
+    toc: false
+    number-sections: true
+    number-depth: 3
+    papersize: letter
+    geometry:
+      - margin=1in
+    fontsize: 10pt
+    colorlinks: false
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    fig-pos: H
+    tbl-pos: htbp
+    fig-format: pdf
+    keep-tex: true
+indent: true
+jupyter: python3
+execute:
+  echo: false
+  warning: false
+  error: true
+  cache: false
+header-includes:
+  - |
+    \usepackage{needspace}
+    \usepackage{etoolbox}
+    \usepackage{float}
+    \pretocmd{\section}{\Needspace{7\baselineskip}}{}{}
+    \pretocmd{\subsection}{\Needspace{5\baselineskip}}{}{}
+    \widowpenalty=10000
+    \clubpenalty=10000
+    \displaywidowpenalty=10000
+    \raggedbottom
+---
+
+```{python}
+#| label: setup
+#| include: false
+
+from pathlib import Path
+import json
+
+import matplotlib.pyplot as plt
+import numpy as np
+from PIL import Image
+
+ROOT = Path.cwd()
+if not (ROOT / "history.json").exists():
+    ROOT = Path("artifacts/experiments/nordic-12-regions-20260715").resolve()
+
+history = json.loads((ROOT / "history.json").read_text())
+holdout = json.loads((ROOT / "holdout-report.json").read_text())
+robustness = json.loads((ROOT / "robustness-dashboard-data.json").read_text())
+attribution = json.loads((ROOT / "paired-gradcam-contact-sheet.json").read_text())
+
+COORDINATE = "#482878"
+FLOW = "#1F9E89"
+GRID = "#D8D8D8"
+
+plt.rcParams.update({
+    "font.family": "serif",
+    "font.size": 8.5,
+    "axes.labelsize": 8.5,
+    "axes.titlesize": 9,
+    "axes.titleweight": "bold",
+    "legend.fontsize": 8,
+    "xtick.labelsize": 7.5,
+    "ytick.labelsize": 7.5,
+    "figure.facecolor": "white",
+    "axes.facecolor": "white",
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "axes.axisbelow": True,
+    "grid.color": GRID,
+    "grid.linewidth": 0.5,
+    "grid.alpha": 0.7,
+    "lines.linewidth": 1.25,
+    "savefig.bbox": "tight",
+})
+
+
+def panel_label(axis, label):
+    axis.text(
+        -0.12,
+        1.04,
+        label,
+        transform=axis.transAxes,
+        fontsize=9,
+        fontweight="bold",
+        va="bottom",
+    )
+
+
+def pareto_frontier(points):
+    points = np.asarray(points, dtype=float)
+    keep = []
+    for index, point in enumerate(points):
+        dominated = np.any(
+            np.all(points <= point, axis=1)
+            & np.any(points < point, axis=1)
+            & (np.arange(len(points)) != index)
+        )
+        if not dominated:
+            keep.append(point)
+    return np.asarray(sorted(keep, key=lambda item: item[0]))
+```
+
+# Introduction
+
+Visual geolocation maps an image to a position on the Earth's surface. A single point prediction is operationally convenient, but the underlying task is often ambiguous: similar roads, architecture, vegetation, and weather can occur at widely separated locations. This creates a practical choice between a deterministic model optimized for one coordinate and a generative model that represents multiple plausible locations.
+
+This evaluation compares those alternatives under a shared data snapshot and an interleaved training protocol. The first system predicts one normalized three-dimensional coordinate vector. The second learns a conditional velocity field on the sphere and generates a distribution of coordinates. The comparison addresses three questions:
+
+1. Which system provides the more accurate point estimate on unseen spatial cells?
+2. Does the generative model's uncertainty come at a measurable cost in central or tail accuracy?
+3. Do the conclusions change across countries, training stages, or individual visual explanations?
+
+The answer is consistent but not absolute. The deterministic model is the better overall point estimator and is markedly more robust in the tail. Spherical flow remains competitive for typical examples, performs particularly well on the Norwegian subset, and supplies a sample distribution that the deterministic model does not provide.
+
+# Method
+
+## Coordinate representation and distance
+
+For image $x$, the target latitude $\phi$ and longitude $\lambda$ are embedded as a unit vector $y \in S^2$:
+
+$$
+y = \left(\cos\phi\cos\lambda,\; \cos\phi\sin\lambda,\; \sin\phi\right).
+$$ {#eq-embedding}
+
+All reported errors are great-circle distances. For predicted and target unit vectors $\hat y$ and $y$, respectively,
+
+$$
+d(\hat y,y) = R\cos^{-1}\left(\hat y^\top y\right),
+$$ {#eq-distance}
+
+with mean Earth radius $R=6371.0088$ km. The dot product is clamped to $[-1,1]$ in computation for numerical stability.
+
+## Deterministic coordinate model
+
+The deterministic baseline replaces the ImageNet classification layer of ResNet-18 with a three-dimensional coordinate head. Its ambient output is normalized to $\hat y \in S^2$ and trained with cosine distance,
+
+$$
+\mathcal L_{\mathrm{coord}}
+= \frac{1}{B}\sum_{i=1}^{B}\left(1-\hat y_i^\top y_i\right).
+$$ {#eq-coordinate-loss}
+
+The complete network is optimized with AdamW at a learning rate of $3\times10^{-4}$. Training remains in FP32, does not clip gradients, and uses AdamW's default weight decay of 0.01. At inference, the normalized output is the final point estimate.
+
+## Conditional spherical-flow model
+
+The generative model follows the repository's spherical adaptation of conditional flow matching. For each target $y$, training samples a uniform spherical base point $z$ and a path time $s\sim U(0,1)$. The interpolation $x_s$ follows the shortest geodesic from $z$ to $y$; its derivative $u_s=\partial x_s/\partial s$ is the target tangent velocity.
+
+The network receives $x_s$, $s$, and an image condition $c(x)$. It emits an ambient vector $a_\theta$ that is projected onto the tangent plane without normalizing its magnitude:
+
+$$
+v_\theta(x_s,s,c)
+= a_\theta-\left(a_\theta^\top x_s\right)x_s.
+$$ {#eq-tangent-projection}
+
+The training objective is mean squared velocity error,
+
+$$
+\mathcal L_{\mathrm{flow}}
+= \frac{1}{B}\sum_{i=1}^{B}
+\left\lVert v_\theta(x_{s_i},s_i,c_i)-u_{s_i}\right\rVert_2^2.
+$$ {#eq-flow-loss}
+
+The flow head contains Fourier time features and four adaptive residual MLP blocks. The final layer is zero-initialized, and the image condition is dropped with probability 0.1 during training. AdamW uses $10^{-5}$ for the encoder and $3\times10^{-4}$ for the flow head, weight decay $10^{-4}$, automatic mixed precision, and gradient clipping at norm 1.0.
+
+## Sampling and uncertainty
+
+Inference begins from 64 independent uniform samples on $S^2$. Each sample is integrated for 80 exponential-map Euler steps. For tangent displacement $v$ at point $p$, the update is
+
+$$
+\operatorname{Exp}_p(v)
+= \cos\lVert v\rVert\,p
++ \sin\lVert v\rVert\frac{v}{\lVert v\rVert}.
+$$ {#eq-exp-map}
+
+The spherical medoid of the generated samples is used as the point prediction. Guidance scale is fixed at 1.0. Distributional quality is summarized by the spherical energy score,
+
+$$
+\operatorname{ES}
+= \frac{1}{M}\sum_i d(X_i,y)
+- \frac{1}{2M^2}\sum_{i,j}d(X_i,X_j),
+$$ {#eq-energy-score}
+
+where lower values reward samples that are both accurate and appropriately dispersed.
+
+# Experimental Protocol
+
+## Dataset and spatial partition
+
+The experiment uses an immutable snapshot of 8,780 curated Mapillary images from 12 urban regions in Denmark, Norway, and Sweden; Finland is absent. Deterministic 0.05-degree spatial cells are assigned wholly to one split, preventing local cells from appearing in both training and evaluation.
+
+| Split | Images | Share |
+|---|---:|---:|
+| Training | 7,315 | 83.3% |
+| Validation | 874 | 10.0% |
+| Holdout | 591 | 6.7% |
+| **Total** | **8,780** | **100.0%** |
+
+: Dataset partition used throughout the comparison. {#tbl-splits}
+
+Validation has proportionally more Swedish images and strong representation from Umea and Tromso; holdout contains more Danish images and no Tromso rows. Results therefore describe these spatial mixtures rather than a country-wide benchmark.
+
+## Training and timing
+
+Each round trained both active models for one epoch, with alternating model order. CUDA-synchronized timing includes data loading, augmentation, transfer, forward and backward passes, clipping where applicable, and optimizer updates; validation, plotting, serialization, and holdout evaluation are excluded.
+
+| Setting | Deterministic | Spherical flow |
+|---|---:|---:|
+| Encoder | ResNet-18 | ResNet-18 |
+| Batch size | 64 | 64 |
+| Data workers | 16 | 16 |
+| Encoder learning rate | $3\times10^{-4}$ | $1\times10^{-5}$ |
+| Head learning rate | $3\times10^{-4}$ | $3\times10^{-4}$ |
+| Weight decay | 0.01 | $1\times10^{-4}$ |
+| Numeric mode | FP32 | AMP |
+| Gradient clipping | None | 1.0 |
+| Epoch cap | 100 | 100 |
+
+: Training configuration. The comparison evaluates two complete model recipes; it is not an optimizer-matched architecture ablation. {#tbl-training-config}
+
+## Checkpoint selection and stopping rule
+
+Validation used fixed sampling noise, and checkpoints were selected independently by mean error. Convergence required at least 30 epochs, 15 epochs without a 0.5% relative mean improvement, normalized 10-epoch slopes at most 0.0025 for mean, median, and p90, and three consecutive stable evaluations. The cap was 100 epochs.
+
+## Evaluation
+
+Point predictions are evaluated by mean, median, and p90 great-circle error. The holdout uses 2,000 paired bootstrap resamples and each model's best validation checkpoint. Differences are flow minus deterministic, so positive values favor the deterministic model.
+
+The flow sample distribution is additionally assessed with the energy score in @eq-energy-score. No directly equivalent distributional metric is available for the single-output deterministic model.
+
+```{=latex}
+\clearpage
+```
+
+# Results
+
+## Optimization and convergence
+
+```{python}
+#| label: fig-training
+#| fig-cap: "Validation error across 100 epochs. The left column shows mean, median, and p90 error by epoch; the right column shows the same metrics against cumulative measured training time. Stars identify the mean-selected checkpoint for each model."
+#| fig-alt: "Six-panel line chart comparing deterministic coordinate and spherical-flow validation errors by epoch and cumulative training time."
+#| fig-width: 7
+#| fig-height: 5.2
+#| fig-align: center
+#| fig-pos: H
+
+metrics = (
+    ("validation_mean_km", "Mean error (km)"),
+    ("validation_median_km", "Median error (km)"),
+    ("validation_p90_km", "P90 error (km)"),
+)
+models = (("coordinate", "Deterministic", COORDINATE), ("flow", "Spherical flow", FLOW))
+best_indices = {
+    model: int(np.argmin([row[model]["validation_mean_km"] for row in history]))
+    for model, _, _ in models
+}
+
+figure, axes = plt.subplots(3, 2, figsize=(7, 5.2), sharex="col")
+for row_index, (metric, y_label) in enumerate(metrics):
+    for column_index, x_mode in enumerate(("epoch", "time")):
+        axis = axes[row_index, column_index]
+        for model, display, color in models:
+            x_values = np.array([
+                row[model]["epoch"]
+                if x_mode == "epoch"
+                else row[model]["cumulative_training_seconds"] / 60
+                for row in history
+            ])
+            y_values = np.array([row[model][metric] for row in history])
+            axis.plot(x_values, y_values, color=color, label=display)
+            best = best_indices[model]
+            axis.scatter(
+                x_values[best],
+                y_values[best],
+                color=color,
+                marker="*",
+                s=45,
+                edgecolor="white",
+                linewidth=0.5,
+                zorder=4,
+            )
+        axis.set_ylabel(y_label)
+        if row_index == 0:
+            axis.set_title("By epoch" if x_mode == "epoch" else "By measured training time")
+        if row_index == 2:
+            axis.set_xlabel("Epoch" if x_mode == "epoch" else "Training time (min)")
+        panel_label(axis, chr(ord("a") + row_index * 2 + column_index))
+
+handles, labels = axes[0, 0].get_legend_handles_labels()
+figure.legend(handles, labels, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0))
+figure.tight_layout(rect=(0, 0, 1, 0.96))
+plt.show()
+```
+
+Both models reached the 100-epoch cap without meeting the formal convergence rule. Their measured training time differed by less than three seconds, making the accuracy comparison effectively time-matched.
+
+| Model | Best epoch | Validation mean | Training time | Stop reason |
+|---|---:|---:|---:|---|
+| Deterministic | 94 | **184.3 km** | 36.22 min | Epoch cap |
+| Spherical flow | 99 | 198.5 km | 36.18 min | Epoch cap |
+
+: Training outcome and validation-selected checkpoints. {#tbl-convergence}
+
+Both systems improved materially after epoch 30. The deterministic checkpoint was selected at epoch 94 and the flow checkpoint at epoch 99, showing that a short 15- or 30-epoch run would have understated both models. Coordinate training loss fell from 0.0276 to approximately $6\times10^{-5}$ at its selected epoch. Flow velocity loss fell from 0.859 to approximately 0.065 near its selected epoch; these losses are not numerically comparable because the objectives differ.
+
+```{=latex}
+\clearpage
+```
+
+## Validation accuracy and tail behavior
+
+```{python}
+#| label: fig-robustness
+#| fig-cap: "Validation robustness analysis. Panels show the post-warmup median--p90 frontier, selected-checkpoint upper-tail errors, large-error failure rates, and the flow-to-deterministic error ratio."
+#| fig-alt: "Four-panel robustness figure comparing central and tail validation errors for both models."
+#| fig-width: 7
+#| fig-height: 4.4
+#| fig-align: center
+#| fig-pos: H
+
+figure, axes = plt.subplots(2, 2, figsize=(7, 4.4))
+
+# Post-warmup median--p90 trade-off.
+axis = axes[0, 0]
+post_warmup = [row for row in history if row["round"] >= 10]
+for model, display, color in models:
+    points = np.array([
+        [row[model]["validation_median_km"], row[model]["validation_p90_km"]]
+        for row in post_warmup
+    ])
+    axis.scatter(points[:, 0], points[:, 1], s=8, color=color, alpha=0.35)
+    frontier = pareto_frontier(points)
+    axis.plot(frontier[:, 0], frontier[:, 1], color=color, marker="o", markersize=2.5, label=display)
+    selected = history[best_indices[model]][model]
+    axis.scatter(
+        selected["validation_median_km"],
+        selected["validation_p90_km"],
+        marker="*",
+        s=55,
+        color=color,
+        edgecolor="black",
+        linewidth=0.4,
+        zorder=5,
+    )
+axis.set_xlabel("Median error (km)")
+axis.set_ylabel("P90 error (km)")
+axis.legend(frameon=False)
+panel_label(axis, "a")
+
+# Selected-checkpoint tail statistics.
+axis = axes[0, 1]
+tail_metrics = (("p90_km", "P90"), ("p95_km", "P95"), ("p99_km", "P99"), ("cvar90_km", "CVaR90"))
+x = np.arange(len(tail_metrics))
+width = 0.36
+axis.bar(
+    x - width / 2,
+    [robustness["coordinate"][key] for key, _ in tail_metrics],
+    width,
+    color=COORDINATE,
+    label="Deterministic",
+)
+axis.bar(
+    x + width / 2,
+    [robustness["flow"][key] for key, _ in tail_metrics],
+    width,
+    color=FLOW,
+    label="Spherical flow",
+)
+axis.set_xticks(x, [label for _, label in tail_metrics])
+axis.set_ylabel("Error (km)")
+axis.legend(frameon=False)
+panel_label(axis, "b")
+
+# Failure rates at operational thresholds.
+axis = axes[1, 0]
+thresholds = (250, 500, 1000)
+x = np.arange(len(thresholds))
+coordinate_rates = [100 * robustness["coordinate"]["failure_rates"][str(value)] for value in thresholds]
+flow_rates = [100 * robustness["flow"]["failure_rates"][str(value)] for value in thresholds]
+axis.bar(x - width / 2, coordinate_rates, width, color=COORDINATE, label="Deterministic")
+axis.bar(x + width / 2, flow_rates, width, color=FLOW, label="Spherical flow")
+axis.set_xticks(x, [f"> {value} km" for value in thresholds])
+axis.set_ylabel("Validation images (%)")
+axis.legend(frameon=False)
+panel_label(axis, "c")
+
+# Relative error makes the central-versus-tail split explicit.
+axis = axes[1, 1]
+ratio_metrics = (
+    ("mean_km", "Mean"),
+    ("median_km", "Median"),
+    ("p90_km", "P90"),
+    ("p95_km", "P95"),
+    ("p99_km", "P99"),
+    ("cvar90_km", "CVaR90"),
+    ("maximum_km", "Maximum"),
+)
+ratios = [robustness["flow"][key] / robustness["coordinate"][key] for key, _ in ratio_metrics]
+y = np.arange(len(ratio_metrics))
+colors = [FLOW if ratio >= 1 else COORDINATE for ratio in ratios]
+axis.barh(y, ratios, color=colors, height=0.65)
+axis.axvline(1, color="black", linewidth=0.8)
+axis.set_yticks(y, [label for _, label in ratio_metrics])
+axis.invert_yaxis()
+axis.set_xlabel("Flow / deterministic error")
+axis.grid(axis="y", visible=False)
+panel_label(axis, "d")
+
+figure.tight_layout()
+plt.show()
+```
+
+At their selected checkpoints, flow has a slightly lower validation median, while deterministic is better on the mean and every reported upper-tail statistic.
+
+| Metric | Deterministic | Spherical flow | Better model |
+|---|---:|---:|---|
+| Mean | **184.3 km** | 198.5 km | Deterministic |
+| Median | 86.7 km | **82.7 km** | Flow |
+| P90 | **527.8 km** | 531.4 km | Deterministic |
+| P95 | **656.4 km** | 775.4 km | Deterministic |
+| P99 | **897.3 km** | 1,037.2 km | Deterministic |
+| CVaR90 | **694.1 km** | 802.0 km | Deterministic |
+| Maximum | **1,183.6 km** | 1,540.2 km | Deterministic |
+
+: Validation point-error statistics at the independently selected checkpoints. {#tbl-validation}
+
+The empirical error curves cross near the center and then separate in the tail. Errors greater than 1,000 km occur for 0.46% of deterministic validation predictions and 1.26% of flow predictions. Flow's validation energy score is 162.8 km.
+
+```{=latex}
+\clearpage
+```
+
+## Holdout comparison
+
+```{python}
+#| label: fig-holdout
+#| fig-cap: "Overall and country-level point-error comparison on 591 spatially held-out images. Error bars in panel (a) are model-specific 95% bootstrap intervals."
+#| fig-alt: "Two-panel bar chart comparing deterministic and spherical-flow holdout errors overall and by country."
+#| fig-width: 7
+#| fig-height: 2.6
+#| fig-align: center
+#| fig-pos: H
+
+figure, axes = plt.subplots(1, 2, figsize=(7, 2.6))
+
+axis = axes[0]
+metric_specs = (("mean_km", "Mean"), ("median_km", "Median"), ("p90_km", "P90"))
+y = np.arange(len(metric_specs))
+height = 0.34
+for offset, model, label, color in (
+    (-height / 2, "coordinate", "Deterministic", COORDINATE),
+    (height / 2, "flow", "Spherical flow", FLOW),
+):
+    values = np.array([holdout[model][metric] for metric, _ in metric_specs])
+    intervals = np.array([holdout[model][f"{metric}_95_ci"] for metric, _ in metric_specs])
+    errors = np.vstack((values - intervals[:, 0], intervals[:, 1] - values))
+    axis.barh(y + offset, values, height, color=color, label=label)
+    axis.errorbar(values, y + offset, xerr=errors, fmt="none", ecolor="black", elinewidth=0.7, capsize=2)
+axis.set_yticks(y, [label for _, label in metric_specs])
+axis.invert_yaxis()
+axis.set_xlabel("Great-circle error (km)")
+axis.legend(frameon=False)
+panel_label(axis, "a")
+
+axis = axes[1]
+countries = (("DK", "Denmark"), ("NO", "Norway"), ("SE", "Sweden"))
+x = np.arange(len(countries))
+axis.bar(
+    x - width / 2,
+    [holdout["per_country"][code]["coordinate"]["mean_km"] for code, _ in countries],
+    width,
+    color=COORDINATE,
+    label="Deterministic",
+)
+axis.bar(
+    x + width / 2,
+    [holdout["per_country"][code]["flow"]["mean_km"] for code, _ in countries],
+    width,
+    color=FLOW,
+    label="Spherical flow",
+)
+axis.set_xticks(x, [name for _, name in countries])
+axis.set_ylabel("Mean error (km)")
+axis.legend(frameon=False)
+panel_label(axis, "b")
+
+figure.tight_layout()
+plt.show()
+```
+
+The deterministic checkpoint is better on every primary holdout point metric. All paired 95% confidence intervals exclude zero.
+
+| Metric | Deterministic | Flow | Difference | Paired 95% CI |
+|---|---:|---:|---:|---:|
+| Mean | **142.2 km** | 188.7 km | +46.5 km | [32.6, 60.5] |
+| Median | **88.9 km** | 117.6 km | +28.7 km | [16.2, 41.4] |
+| P90 | **365.7 km** | 493.9 km | +128.1 km | [82.5, 185.2] |
+
+: Final point-estimate performance on the 591-image holdout. {#tbl-holdout}
+
+Flow's holdout energy score is 151.3 km. This value summarizes its generated distribution but does not offset the point-estimate comparison: when one coordinate is required, the deterministic checkpoint provides the stronger overall result.
+
+## Geographic variation
+
+Country-level results reveal that flow's typical-case strength is concentrated in Norway. It improves Norwegian mean and median error, but its p90 remains worse. Deterministic is clearly stronger in Denmark and Sweden.
+
+| Country | Images | Det. mean | Flow mean | Det. median | Flow median | Det. p90 | Flow p90 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Denmark | 175 | **115.1** | 179.0 | **81.2** | 118.6 | **224.6** | 435.2 |
+| Norway | 162 | 142.2 | **134.3** | 80.0 | **37.5** | **357.2** | 442.5 |
+| Sweden | 254 | **160.8** | 230.1 | **111.6** | 156.6 | **426.9** | 545.5 |
+
+: Country-level holdout errors in kilometres. Bold values indicate the lower error within each country and metric. {#tbl-country}
+
+## Visual attribution examples
+
+Grad-CAM was applied to both encoders on the same five holdout images. Deterministic attribution measures support along the detached predicted direction. Because flow has no class logit, its target is image-conditioned velocity support at fixed waypoints of the medoid trajectory; medoid selection and the full integration graph are not differentiated.
+
+Flow prediction maps additionally show $1\sigma$, $2\sigma$, and $3\sigma$ covariance ellipses fitted to the 64 generated endpoints in the tangent plane at the medoid and mapped back onto the sphere. The deterministic maps remain pin-only because that model emits no predictive distribution.
+
+The examples include clear flow improvements and a severe failure: the final Aalborg prediction is wrong by 812.1 km despite a 94.1 km median sample radius. Concentration alone is not evidence of correctness or calibration.
+
+Grad-CAM indicates sensitivity rather than verified reasoning. The targets differ, so intensities are comparable only qualitatively.
+
+```{python}
+#| label: fig-gradcam
+#| fig-cap: "Paired Grad-CAM attribution and prediction maps. Teal pins are targets, purple crosses are predictions, and flow maps include one-, two-, and three-standard-deviation covariance contours."
+#| fig-alt: "Five rows of paired deterministic and spherical-flow Grad-CAM heatmaps and prediction maps."
+#| fig-width: 7
+#| fig-height: 5.2
+#| fig-align: center
+#| fig-pos: H
+
+sheet = Image.open(ROOT / "paired-gradcam-contact-sheet.jpg").convert("RGB")
+
+# Reconstruct report-specific panels from the contact sheet's documented layout.
+sheet_margin = 30
+sheet_header = 120
+sheet_gap = 18
+row_gap = 24
+column_width = 1080
+source_panel_size = 420
+source_panel_width = source_panel_size * 3 + 30 * 2 + 18 * 2
+source_panel_height = 142 + source_panel_size + 30
+scale = column_width / source_panel_width
+panel_height = round(source_panel_height * scale)
+image_top = round(142 * scale)
+image_size = round(source_panel_size * scale)
+heatmap_left = round((30 + source_panel_size + 18) * scale)
+map_left = round((30 + 2 * (source_panel_size + 18)) * scale)
+
+figure, axes = plt.subplots(5, 4, figsize=(7, 5.2))
+column_titles = (
+    "Deterministic\nattribution",
+    "Deterministic\nprediction",
+    "Spherical flow\nattribution",
+    "Spherical flow\nprediction + σ contours",
+)
+for column, title in enumerate(column_titles):
+    axes[0, column].set_title(title, fontsize=8.5, fontweight="bold")
+
+for row_index, record in enumerate(attribution):
+    top = sheet_header + row_index * (panel_height + row_gap)
+    panels = []
+    for panel_left in (sheet_margin, sheet_margin + column_width + sheet_gap):
+        panels.extend((
+            sheet.crop((
+                panel_left + heatmap_left,
+                top + image_top,
+                panel_left + heatmap_left + image_size,
+                top + image_top + image_size,
+            )),
+            sheet.crop((
+                panel_left + map_left,
+                top + image_top,
+                panel_left + map_left + image_size,
+                top + image_top + image_size,
+            )),
+        ))
+    for column, image in enumerate(panels):
+        axes[row_index, column].imshow(image)
+        axes[row_index, column].set_xticks([])
+        axes[row_index, column].set_yticks([])
+        for spine in axes[row_index, column].spines.values():
+            spine.set_visible(False)
+    region = record["region"].capitalize()
+    det_error = record["coordinate"]["error_km"]
+    flow_error = record["flow"]["error_km"]
+    axes[row_index, 0].set_ylabel(
+        f"{region}\n{det_error:.0f} / {flow_error:.0f} km",
+        rotation=0,
+        ha="right",
+        va="center",
+        labelpad=24,
+        fontsize=7.5,
+    )
+
+figure.text(0.01, 0.5, "Region and deterministic / flow error", rotation=90, va="center", fontsize=7)
+figure.tight_layout(rect=(0.04, 0, 1, 1), h_pad=0.8, w_pad=0.25)
+plt.show()
+```
+
+```{=latex}
+\clearpage
+```
+
+# Interpretation
+
+## Point accuracy versus distributional output
+
+The practical decision is straightforward when the output contract requires one coordinate: use the deterministic checkpoint. It reduces holdout mean error by 46.5 km, median error by 28.7 km, and p90 error by 128.1 km. The paired intervals show that these differences are not explained by resampling variability within the holdout.
+
+Spherical flow should not be treated as a failed model. Its validation median is slightly better, its Norwegian holdout median is substantially better, and it produces a spatial distribution with an energy score. These are useful properties for applications that can retain multiple hypotheses or route uncertain cases for secondary processing. The cost is reliability in the upper tail.
+
+## Validation-to-holdout shift
+
+The holdout improves the deterministic mean relative to validation but reverses flow's small validation median advantage. The most plausible explanation is geographic composition: the splits are spatially disjoint and contain different regional mixtures. The country table supports this interpretation because flow behaves very differently in Norway than in Denmark or Sweden. Model selection based on one aggregate validation mean consequently favors performance under that validation mixture, not uniform performance across regions.
+
+## Training duration
+
+Neither model had stabilized by the formal criterion. Late best epochs indicate that the 100-epoch run was necessary for a fair comparison, but they also limit the strength of claims about each model's achievable optimum. Fixed learning rates produced substantial late validation oscillation. A separate optimization study should test schedules and multiple seeds rather than extending this run after observing the result.
+
+# Limitations
+
+- The snapshot covers 12 regions in three countries and excludes Finland.
+- Validation and holdout have materially different geographic compositions.
+- Only one random seed was trained, so training-run variance is unknown.
+- Neither model met the predeclared convergence criterion before epoch 100.
+- Optimizer settings are not matched. This is a comparison of complete training recipes, not an architecture-only ablation.
+- The holdout rows had been inspected during an earlier interim run, although this experiment did not use them for checkpoint selection.
+- Flow uncertainty is assessed through finite samples and energy score, not likelihood or negative log-likelihood.
+- The Grad-CAM objectives differ because the models expose different prediction mechanisms.
+
+```{=latex}
+\clearpage
+```
+
+# Conclusion
+
+On this fixed 12-region Nordic snapshot, deterministic coordinate regression is the preferred point predictor. It is more accurate overall, materially safer in the tail, and requires essentially the same measured training time as spherical flow.
+
+Spherical flow remains useful as a probabilistic direction rather than as the selected production point model. Its generated samples represent ambiguity unavailable from deterministic regression, and its Norwegian results show that central accuracy can be strong. Future evaluation should focus on the completed 57-region dataset, multiple random seeds, tail-aware selection, calibration of the generated distribution, and independently specified optimizer and learning-rate studies.
+
+The spherical-flow design is conceptually informed by *Around the World in 80 Timesteps: A Generative Approach to Global Visual Geolocation* by Dufour et al.; the implementation and evaluation described here are native to this repository.
+
+# Reproducibility Appendix {.unnumbered}
+
+The experiment runner preserves the immutable manifest digest, model and optimizer states, AMP scaler state, cumulative training times, convergence counters, and random-number generator states. The source manifest was `data/nordic/interim/nordic.spatial.jsonl`.
+
+Primary artifacts are stored alongside this document:
+
+Every figure in this document is generated during Quarto execution from `history.json`, `holdout-report.json`, `robustness-dashboard-data.json`, and the saved Grad-CAM explanation panels. The three statistical figures are emitted as vector PDF graphics; the attribution figure is reassembled into a report-specific comparison from the diagnostic raster panels and their JSON metadata.
+
+| Artifact | Purpose |
+|---|---|
+| `best-coordinate.pt` | Selected deterministic checkpoint |
+| `best-spherical-flow.pt` | Selected flow checkpoint |
+| `history.json` | Per-epoch losses, errors, and timing |
+| `holdout-report.json` | Holdout metrics and bootstrap intervals |
+| `robustness-dashboard-data.json` | Validation tail statistics |
+| `paired-gradcam-contact-sheet.jpg` and `.json` | Explanation panels and prediction metadata |
+
+: Reproducibility artifacts included with the evaluation. {#tbl-artifacts}
+
+The complete run required 1 hour 17 minutes 48 seconds of wall time. The system service reported 16 hours 21 minutes of aggregate CPU time and an 8.4 GB peak memory footprint.

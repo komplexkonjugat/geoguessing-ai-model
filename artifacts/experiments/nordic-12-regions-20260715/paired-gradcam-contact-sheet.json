@@ -1,0 +1,142 @@
+[
+  {
+    "image_id": "825974917999876",
+    "region": "malmo",
+    "actual": {
+      "latitude": 55.598284992923,
+      "longitude": 13.052159253719
+    },
+    "coordinate": {
+      "latitude": 59.848098300106024,
+      "longitude": 12.286424295707187,
+      "error_km": 474.7322279285862
+    },
+    "flow": {
+      "latitude": 60.1741166891304,
+      "longitude": 12.810603236744708,
+      "error_km": 509.0093681909883,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 7,
+      "representative_sample": 26,
+      "waypoints": 8,
+      "median_sample_radius_km": 198.31982421875,
+      "p90_sample_radius_km": 387.3284912109375,
+      "uncertainty_semimajor_km": 253.313457346941,
+      "uncertainty_semiminor_km": 127.67656444373527
+    }
+  },
+  {
+    "image_id": "139114241718666",
+    "region": "bergen",
+    "actual": {
+      "latitude": 60.276792068705,
+      "longitude": 5.2476669439563
+    },
+    "coordinate": {
+      "latitude": 60.2290078516894,
+      "longitude": 5.013685957079698,
+      "error_km": 13.959897164229202
+    },
+    "flow": {
+      "latitude": 60.336787009490436,
+      "longitude": 5.150787468770202,
+      "error_km": 8.54280154596819,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 8,
+      "representative_sample": 36,
+      "waypoints": 8,
+      "median_sample_radius_km": 14.962722778320312,
+      "p90_sample_radius_km": 46.873016357421875,
+      "uncertainty_semimajor_km": 24.818376549866198,
+      "uncertainty_semiminor_km": 16.26458343209243
+    }
+  },
+  {
+    "image_id": "589671015562197",
+    "region": "oslo",
+    "actual": {
+      "latitude": 59.920093636336,
+      "longitude": 10.672684172757
+    },
+    "coordinate": {
+      "latitude": 59.839931130246605,
+      "longitude": 11.181595877078276,
+      "error_km": 29.762845369084502
+    },
+    "flow": {
+      "latitude": 59.86095633367862,
+      "longitude": 10.896310550231139,
+      "error_km": 14.101284664131553,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 9,
+      "representative_sample": 60,
+      "waypoints": 8,
+      "median_sample_radius_km": 35.06886672973633,
+      "p90_sample_radius_km": 104.55325317382812,
+      "uncertainty_semimajor_km": 47.92310609842987,
+      "uncertainty_semiminor_km": 42.66701077769414
+    }
+  },
+  {
+    "image_id": "2988026251322363",
+    "region": "aalborg",
+    "actual": {
+      "latitude": 57.05003808135,
+      "longitude": 9.9120700821721
+    },
+    "coordinate": {
+      "latitude": 59.14106126397306,
+      "longitude": 10.715058199197497,
+      "error_km": 237.2471981523786
+    },
+    "flow": {
+      "latitude": 58.23934834037843,
+      "longitude": 8.698968289169676,
+      "error_km": 150.65999021569905,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 10,
+      "representative_sample": 18,
+      "waypoints": 8,
+      "median_sample_radius_km": 146.1158905029297,
+      "p90_sample_radius_km": 255.70965576171875,
+      "uncertainty_semimajor_km": 159.84591595552237,
+      "uncertainty_semiminor_km": 59.5180708996177
+    }
+  },
+  {
+    "image_id": "809498499947055",
+    "region": "aalborg",
+    "actual": {
+      "latitude": 57.052050097718,
+      "longitude": 9.9193402451483
+    },
+    "coordinate": {
+      "latitude": 59.36991354462754,
+      "longitude": 12.738183622111707,
+      "error_km": 306.03073042753897
+    },
+    "flow": {
+      "latitude": 64.33602575155983,
+      "longitude": 11.026171743649925,
+      "error_km": 812.147724443411,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 11,
+      "representative_sample": 7,
+      "waypoints": 8,
+      "median_sample_radius_km": 94.06330871582031,
+      "p90_sample_radius_km": 249.21731567382812,
+      "uncertainty_semimajor_km": 127.39644121887939,
+      "uncertainty_semiminor_km": 76.92981934175374
+    }
+  }
+]

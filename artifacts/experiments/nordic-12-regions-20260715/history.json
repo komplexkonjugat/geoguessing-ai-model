@@ -1,0 +1,2502 @@
+[
+  {
+    "round": 1,
+    "validation_seconds": 5.217877043003682,
+    "coordinate": {
+      "epoch": 1,
+      "trained_this_round": true,
+      "training_loss": 0.027602571025153372,
+      "epoch_training_seconds": 23.95628941000905,
+      "cumulative_training_seconds": 23.95628941000905,
+      "validation_mean_km": 370.08093573790666,
+      "validation_median_km": 314.8758850097656,
+      "validation_p90_km": 706.8071899414062
+    },
+    "flow": {
+      "epoch": 1,
+      "trained_this_round": true,
+      "training_loss": 0.859448179600586,
+      "epoch_training_seconds": 22.908325869997498,
+      "cumulative_training_seconds": 22.908325869997498,
+      "validation_mean_km": 528.4036056575295,
+      "validation_median_km": 393.95965576171875,
+      "validation_p90_km": 1316.315185546875,
+      "validation_energy_score_km": 445.36786832307513
+    }
+  },
+  {
+    "round": 2,
+    "validation_seconds": 5.325779361999594,
+    "coordinate": {
+      "epoch": 2,
+      "trained_this_round": true,
+      "training_loss": 0.001643652184175675,
+      "epoch_training_seconds": 22.99124881098396,
+      "cumulative_training_seconds": 46.94753822099301,
+      "validation_mean_km": 372.7150916818623,
+      "validation_median_km": 302.3641052246094,
+      "validation_p90_km": 749.4353637695312
+    },
+    "flow": {
+      "epoch": 2,
+      "trained_this_round": true,
+      "training_loss": 0.35699399893037764,
+      "epoch_training_seconds": 23.702722150017507,
+      "cumulative_training_seconds": 46.611048020015005,
+      "validation_mean_km": 603.6683168449446,
+      "validation_median_km": 542.8753051757812,
+      "validation_p90_km": 1325.0494384765625,
+      "validation_energy_score_km": 419.2990119200822
+    }
+  },
+  {
+    "round": 3,
+    "validation_seconds": 5.122036713000853,
+    "coordinate": {
+      "epoch": 3,
+      "trained_this_round": true,
+      "training_loss": 0.0013331688435554699,
+      "epoch_training_seconds": 21.982211410999298,
+      "cumulative_training_seconds": 68.92974963199231,
+      "validation_mean_km": 318.2506251815255,
+      "validation_median_km": 282.6905822753906,
+      "validation_p90_km": 587.1078491210938
+    },
+    "flow": {
+      "epoch": 3,
+      "trained_this_round": true,
+      "training_loss": 0.24658396128037982,
+      "epoch_training_seconds": 21.579625295009464,
+      "cumulative_training_seconds": 68.19067331502447,
+      "validation_mean_km": 563.5855844921051,
+      "validation_median_km": 421.882080078125,
+      "validation_p90_km": 1095.5126953125,
+      "validation_energy_score_km": 421.3499652068184
+    }
+  },
+  {
+    "round": 4,
+    "validation_seconds": 5.078525218996219,
+    "coordinate": {
+      "epoch": 4,
+      "trained_this_round": true,
+      "training_loss": 0.0011059906820035193,
+      "epoch_training_seconds": 22.07253708600183,
+      "cumulative_training_seconds": 91.00228671799414,
+      "validation_mean_km": 319.23854810204057,
+      "validation_median_km": 289.0223083496094,
+      "validation_p90_km": 574.32763671875
+    },
+    "flow": {
+      "epoch": 4,
+      "trained_this_round": true,
+      "training_loss": 0.21384398990596554,
+      "epoch_training_seconds": 21.809368522983277,
+      "cumulative_training_seconds": 90.00004183800775,
+      "validation_mean_km": 434.1278490032702,
+      "validation_median_km": 323.60943603515625,
+      "validation_p90_km": 877.3428955078125,
+      "validation_energy_score_km": 323.81461156151113
+    }
+  },
+  {
+    "round": 5,
+    "validation_seconds": 4.9428527019917965,
+    "coordinate": {
+      "epoch": 5,
+      "trained_this_round": true,
+      "training_loss": 0.0009285594939056246,
+      "epoch_training_seconds": 21.76026732099126,
+      "cumulative_training_seconds": 112.7625540389854,
+      "validation_mean_km": 330.2135408290191,
+      "validation_median_km": 257.3154296875,
+      "validation_p90_km": 662.2737426757812
+    },
+    "flow": {
+      "epoch": 5,
+      "trained_this_round": true,
+      "training_loss": 0.21992990212007002,
+      "epoch_training_seconds": 21.16764600999886,
+      "cumulative_training_seconds": 111.16768784800661,
+      "validation_mean_km": 461.7525635758581,
+      "validation_median_km": 384.49578857421875,
+      "validation_p90_km": 902.0890502929688,
+      "validation_energy_score_km": 326.8306023970894
+    }
+  },
+  {
+    "round": 6,
+    "validation_seconds": 4.906976019003196,
+    "coordinate": {
+      "epoch": 6,
+      "trained_this_round": true,
+      "training_loss": 0.0008328004479576959,
+      "epoch_training_seconds": 20.770130191987846,
+      "cumulative_training_seconds": 133.53268423097325,
+      "validation_mean_km": 324.0523509171789,
+      "validation_median_km": 270.1654052734375,
+      "validation_p90_km": 619.857666015625
+    },
+    "flow": {
+      "epoch": 6,
+      "trained_this_round": true,
+      "training_loss": 0.18703094133757112,
+      "epoch_training_seconds": 20.45246598601807,
+      "cumulative_training_seconds": 131.62015383402468,
+      "validation_mean_km": 421.3969316733511,
+      "validation_median_km": 314.6121520996094,
+      "validation_p90_km": 824.582275390625,
+      "validation_energy_score_km": 295.0920787523213
+    }
+  },
+  {
+    "round": 7,
+    "validation_seconds": 4.864037363004172,
+    "coordinate": {
+      "epoch": 7,
+      "trained_this_round": true,
+      "training_loss": 0.0007129724434451521,
+      "epoch_training_seconds": 21.05350340300356,
+      "cumulative_training_seconds": 154.5861876339768,
+      "validation_mean_km": 317.3746746357027,
+      "validation_median_km": 266.3011169433594,
+      "validation_p90_km": 634.697998046875
+    },
+    "flow": {
+      "epoch": 7,
+      "trained_this_round": true,
+      "training_loss": 0.18527232604234983,
+      "epoch_training_seconds": 20.988734048994957,
+      "cumulative_training_seconds": 152.60888788301963,
+      "validation_mean_km": 367.4347818961678,
+      "validation_median_km": 282.3940124511719,
+      "validation_p90_km": 765.9960327148438,
+      "validation_energy_score_km": 262.63668852048824
+    }
+  },
+  {
+    "round": 8,
+    "validation_seconds": 5.514775682997424,
+    "coordinate": {
+      "epoch": 8,
+      "trained_this_round": true,
+      "training_loss": 0.0006177152254521944,
+      "epoch_training_seconds": 20.901071406988194,
+      "cumulative_training_seconds": 175.487259040965,
+      "validation_mean_km": 311.566820312692,
+      "validation_median_km": 245.35667419433594,
+      "validation_p90_km": 628.7216796875
+    },
+    "flow": {
+      "epoch": 8,
+      "trained_this_round": true,
+      "training_loss": 0.17275610162086547,
+      "epoch_training_seconds": 20.630472836986883,
+      "cumulative_training_seconds": 173.23936072000652,
+      "validation_mean_km": 368.16613700269835,
+      "validation_median_km": 295.29742431640625,
+      "validation_p90_km": 777.2803344726562,
+      "validation_energy_score_km": 271.464580483513
+    }
+  },
+  {
+    "round": 9,
+    "validation_seconds": 4.870558750000782,
+    "coordinate": {
+      "epoch": 9,
+      "trained_this_round": true,
+      "training_loss": 0.0005381592397558327,
+      "epoch_training_seconds": 21.070093573012855,
+      "cumulative_training_seconds": 196.55735261397786,
+      "validation_mean_km": 300.3869420881948,
+      "validation_median_km": 223.45208740234375,
+      "validation_p90_km": 631.2732543945312
+    },
+    "flow": {
+      "epoch": 9,
+      "trained_this_round": true,
+      "training_loss": 0.1711908164634659,
+      "epoch_training_seconds": 21.3479453670152,
+      "cumulative_training_seconds": 194.58730608702172,
+      "validation_mean_km": 329.742027487853,
+      "validation_median_km": 269.6767272949219,
+      "validation_p90_km": 640.3837280273438,
+      "validation_energy_score_km": 238.56757736206055
+    }
+  },
+  {
+    "round": 10,
+    "validation_seconds": 4.9620028869831,
+    "coordinate": {
+      "epoch": 10,
+      "trained_this_round": true,
+      "training_loss": 0.0004950624415654147,
+      "epoch_training_seconds": 21.300226737977937,
+      "cumulative_training_seconds": 217.8575793519558,
+      "validation_mean_km": 304.8832927639479,
+      "validation_median_km": 284.78759765625,
+      "validation_p90_km": 542.5377807617188
+    },
+    "flow": {
+      "epoch": 10,
+      "trained_this_round": true,
+      "training_loss": 0.1628556155803997,
+      "epoch_training_seconds": 20.89166830299655,
+      "cumulative_training_seconds": 215.47897439001827,
+      "validation_mean_km": 325.27504003293456,
+      "validation_median_km": 261.9006042480469,
+      "validation_p90_km": 633.8946533203125,
+      "validation_energy_score_km": 240.29223173652142
+    }
+  },
+  {
+    "round": 11,
+    "validation_seconds": 4.952369599981466,
+    "coordinate": {
+      "epoch": 11,
+      "trained_this_round": true,
+      "training_loss": 0.0004311769936308239,
+      "epoch_training_seconds": 21.078365701978328,
+      "cumulative_training_seconds": 238.93594505393412,
+      "validation_mean_km": 320.0380891460576,
+      "validation_median_km": 240.01210021972656,
+      "validation_p90_km": 661.7683715820312
+    },
+    "flow": {
+      "epoch": 11,
+      "trained_this_round": true,
+      "training_loss": 0.16621776385333387,
+      "epoch_training_seconds": 21.079521601990564,
+      "cumulative_training_seconds": 236.55849599200883,
+      "validation_mean_km": 336.6098678144765,
+      "validation_median_km": 239.84439086914062,
+      "validation_p90_km": 741.9769897460938,
+      "validation_energy_score_km": 245.00110797314676
+    }
+  },
+  {
+    "round": 12,
+    "validation_seconds": 4.787554912996711,
+    "coordinate": {
+      "epoch": 12,
+      "trained_this_round": true,
+      "training_loss": 0.000401562342342398,
+      "epoch_training_seconds": 20.450892125983955,
+      "cumulative_training_seconds": 259.3868371799181,
+      "validation_mean_km": 274.33648529314615,
+      "validation_median_km": 230.1890106201172,
+      "validation_p90_km": 527.8864135742188
+    },
+    "flow": {
+      "epoch": 12,
+      "trained_this_round": true,
+      "training_loss": 0.16666565194206537,
+      "epoch_training_seconds": 20.911199170019245,
+      "cumulative_training_seconds": 257.4696951620281,
+      "validation_mean_km": 325.89849888050855,
+      "validation_median_km": 240.07061767578125,
+      "validation_p90_km": 765.4649047851562,
+      "validation_energy_score_km": 237.23461787924342
+    }
+  },
+  {
+    "round": 13,
+    "validation_seconds": 4.885794272995554,
+    "coordinate": {
+      "epoch": 13,
+      "trained_this_round": true,
+      "training_loss": 0.00037800093992359894,
+      "epoch_training_seconds": 21.11739787599072,
+      "cumulative_training_seconds": 280.5042350559088,
+      "validation_mean_km": 296.791155254268,
+      "validation_median_km": 219.2596893310547,
+      "validation_p90_km": 623.6399536132812
+    },
+    "flow": {
+      "epoch": 13,
+      "trained_this_round": true,
+      "training_loss": 0.13533566014577653,
+      "epoch_training_seconds": 20.955308211006923,
+      "cumulative_training_seconds": 278.425003373035,
+      "validation_mean_km": 316.8050599392819,
+      "validation_median_km": 224.8025665283203,
+      "validation_p90_km": 715.2394409179688,
+      "validation_energy_score_km": 231.74138872683457
+    }
+  },
+  {
+    "round": 14,
+    "validation_seconds": 4.87790082002175,
+    "coordinate": {
+      "epoch": 14,
+      "trained_this_round": true,
+      "training_loss": 0.0003683638262899207,
+      "epoch_training_seconds": 21.361599248019047,
+      "cumulative_training_seconds": 301.86583430392784,
+      "validation_mean_km": 358.1377693788411,
+      "validation_median_km": 251.18922424316406,
+      "validation_p90_km": 777.9903564453125
+    },
+    "flow": {
+      "epoch": 14,
+      "trained_this_round": true,
+      "training_loss": 0.14347019625225463,
+      "epoch_training_seconds": 20.925493670016294,
+      "cumulative_training_seconds": 299.3504970430513,
+      "validation_mean_km": 351.9399401295922,
+      "validation_median_km": 240.54893493652344,
+      "validation_p90_km": 798.1047973632812,
+      "validation_energy_score_km": 258.93129840213595
+    }
+  },
+  {
+    "round": 15,
+    "validation_seconds": 4.8825871239823755,
+    "coordinate": {
+      "epoch": 15,
+      "trained_this_round": true,
+      "training_loss": 0.00035959402341472006,
+      "epoch_training_seconds": 21.523980525002116,
+      "cumulative_training_seconds": 323.38981482892996,
+      "validation_mean_km": 283.0366802804803,
+      "validation_median_km": 218.63136291503906,
+      "validation_p90_km": 573.0401611328125
+    },
+    "flow": {
+      "epoch": 15,
+      "trained_this_round": true,
+      "training_loss": 0.15198255156664023,
+      "epoch_training_seconds": 21.48978034601896,
+      "cumulative_training_seconds": 320.84027738907025,
+      "validation_mean_km": 326.87717053491957,
+      "validation_median_km": 206.91893005371094,
+      "validation_p90_km": 776.572021484375,
+      "validation_energy_score_km": 255.54767364877313
+    }
+  },
+  {
+    "round": 16,
+    "validation_seconds": 5.010529136983678,
+    "coordinate": {
+      "epoch": 16,
+      "trained_this_round": true,
+      "training_loss": 0.00031233188312345387,
+      "epoch_training_seconds": 21.297402964992216,
+      "cumulative_training_seconds": 344.6872177939222,
+      "validation_mean_km": 271.1239248604196,
+      "validation_median_km": 217.06199645996094,
+      "validation_p90_km": 546.6094970703125
+    },
+    "flow": {
+      "epoch": 16,
+      "trained_this_round": true,
+      "training_loss": 0.15520446505282973,
+      "epoch_training_seconds": 21.110183684009826,
+      "cumulative_training_seconds": 341.9504610730801,
+      "validation_mean_km": 328.1900445323787,
+      "validation_median_km": 214.27716064453125,
+      "validation_p90_km": 779.2783813476562,
+      "validation_energy_score_km": 252.44150711251615
+    }
+  },
+  {
+    "round": 17,
+    "validation_seconds": 4.897429250006098,
+    "coordinate": {
+      "epoch": 17,
+      "trained_this_round": true,
+      "training_loss": 0.00034395774096086297,
+      "epoch_training_seconds": 23.33370167200337,
+      "cumulative_training_seconds": 368.02091946592554,
+      "validation_mean_km": 278.8736832338285,
+      "validation_median_km": 214.2958984375,
+      "validation_p90_km": 600.6346435546875
+    },
+    "flow": {
+      "epoch": 17,
+      "trained_this_round": true,
+      "training_loss": 0.1366743832793512,
+      "epoch_training_seconds": 22.6261004320113,
+      "cumulative_training_seconds": 364.5765615050914,
+      "validation_mean_km": 328.7199394762925,
+      "validation_median_km": 216.2967987060547,
+      "validation_p90_km": 763.3099975585938,
+      "validation_energy_score_km": 238.2375717686843
+    }
+  },
+  {
+    "round": 18,
+    "validation_seconds": 5.128638074995251,
+    "coordinate": {
+      "epoch": 18,
+      "trained_this_round": true,
+      "training_loss": 0.00027311038088944045,
+      "epoch_training_seconds": 21.939716549008153,
+      "cumulative_training_seconds": 389.9606360149337,
+      "validation_mean_km": 270.8450097994073,
+      "validation_median_km": 230.58303833007812,
+      "validation_p90_km": 498.20166015625
+    },
+    "flow": {
+      "epoch": 18,
+      "trained_this_round": true,
+      "training_loss": 0.12878787054216218,
+      "epoch_training_seconds": 21.078708939021453,
+      "cumulative_training_seconds": 385.65527044411283,
+      "validation_mean_km": 338.5618554792906,
+      "validation_median_km": 250.621826171875,
+      "validation_p90_km": 767.8292236328125,
+      "validation_energy_score_km": 251.33068741595446
+    }
+  },
+  {
+    "round": 19,
+    "validation_seconds": 5.085416792979231,
+    "coordinate": {
+      "epoch": 19,
+      "trained_this_round": true,
+      "training_loss": 0.00028652362604638255,
+      "epoch_training_seconds": 23.389301854011137,
+      "cumulative_training_seconds": 413.34993786894483,
+      "validation_mean_km": 261.96126216554535,
+      "validation_median_km": 207.9688262939453,
+      "validation_p90_km": 538.1702880859375
+    },
+    "flow": {
+      "epoch": 19,
+      "trained_this_round": true,
+      "training_loss": 0.12984585803783844,
+      "epoch_training_seconds": 23.10100174098625,
+      "cumulative_training_seconds": 408.7562721850991,
+      "validation_mean_km": 294.6903109801443,
+      "validation_median_km": 195.56846618652344,
+      "validation_p90_km": 683.2539672851562,
+      "validation_energy_score_km": 212.8452784496805
+    }
+  },
+  {
+    "round": 20,
+    "validation_seconds": 5.129214620013954,
+    "coordinate": {
+      "epoch": 20,
+      "trained_this_round": true,
+      "training_loss": 0.00026307075868646523,
+      "epoch_training_seconds": 22.631213362998096,
+      "cumulative_training_seconds": 435.98115123194293,
+      "validation_mean_km": 272.5737300922996,
+      "validation_median_km": 199.75534057617188,
+      "validation_p90_km": 573.0591430664062
+    },
+    "flow": {
+      "epoch": 20,
+      "trained_this_round": true,
+      "training_loss": 0.12020270738518979,
+      "epoch_training_seconds": 23.690171316993656,
+      "cumulative_training_seconds": 432.44644350209273,
+      "validation_mean_km": 329.86681285875613,
+      "validation_median_km": 263.83099365234375,
+      "validation_p90_km": 692.9944458007812,
+      "validation_energy_score_km": 240.5564466603015
+    }
+  },
+  {
+    "round": 21,
+    "validation_seconds": 5.033582143980311,
+    "coordinate": {
+      "epoch": 21,
+      "trained_this_round": true,
+      "training_loss": 0.00028669962068091537,
+      "epoch_training_seconds": 22.130116706015542,
+      "cumulative_training_seconds": 458.1112679379585,
+      "validation_mean_km": 259.40508210986377,
+      "validation_median_km": 192.374267578125,
+      "validation_p90_km": 548.1735229492188
+    },
+    "flow": {
+      "epoch": 21,
+      "trained_this_round": true,
+      "training_loss": 0.12937721230639673,
+      "epoch_training_seconds": 22.028225159010617,
+      "cumulative_training_seconds": 454.47466866110335,
+      "validation_mean_km": 334.17663883562767,
+      "validation_median_km": 214.5196075439453,
+      "validation_p90_km": 822.1260986328125,
+      "validation_energy_score_km": 239.90764030220853
+    }
+  },
+  {
+    "round": 22,
+    "validation_seconds": 4.904932359000668,
+    "coordinate": {
+      "epoch": 22,
+      "trained_this_round": true,
+      "training_loss": 0.00024220771519502246,
+      "epoch_training_seconds": 21.734918218979146,
+      "cumulative_training_seconds": 479.8461861569376,
+      "validation_mean_km": 264.72874319014613,
+      "validation_median_km": 187.18121337890625,
+      "validation_p90_km": 588.3881225585938
+    },
+    "flow": {
+      "epoch": 22,
+      "trained_this_round": true,
+      "training_loss": 0.13355862741407595,
+      "epoch_training_seconds": 23.158545193000464,
+      "cumulative_training_seconds": 477.6332138541038,
+      "validation_mean_km": 279.00751693488803,
+      "validation_median_km": 186.54379272460938,
+      "validation_p90_km": 668.3798828125,
+      "validation_energy_score_km": 203.04565552333946
+    }
+  },
+  {
+    "round": 23,
+    "validation_seconds": 4.9429041410039645,
+    "coordinate": {
+      "epoch": 23,
+      "trained_this_round": true,
+      "training_loss": 0.0002373751922775065,
+      "epoch_training_seconds": 21.393108210002538,
+      "cumulative_training_seconds": 501.23929436694016,
+      "validation_mean_km": 260.28898714663507,
+      "validation_median_km": 202.317626953125,
+      "validation_p90_km": 524.547607421875
+    },
+    "flow": {
+      "epoch": 23,
+      "trained_this_round": true,
+      "training_loss": 0.12550243469781444,
+      "epoch_training_seconds": 20.877334116987186,
+      "cumulative_training_seconds": 498.510547971091,
+      "validation_mean_km": 292.79232059954506,
+      "validation_median_km": 196.9219207763672,
+      "validation_p90_km": 693.4716186523438,
+      "validation_energy_score_km": 220.91061599958408
+    }
+  },
+  {
+    "round": 24,
+    "validation_seconds": 5.25706236800761,
+    "coordinate": {
+      "epoch": 24,
+      "trained_this_round": true,
+      "training_loss": 0.0002262927943473632,
+      "epoch_training_seconds": 21.347401588020148,
+      "cumulative_training_seconds": 522.5866959549603,
+      "validation_mean_km": 272.74794297087385,
+      "validation_median_km": 189.29583740234375,
+      "validation_p90_km": 609.3114624023438
+    },
+    "flow": {
+      "epoch": 24,
+      "trained_this_round": true,
+      "training_loss": 0.11771986402790187,
+      "epoch_training_seconds": 22.051404497993644,
+      "cumulative_training_seconds": 520.5619524690846,
+      "validation_mean_km": 284.686654509887,
+      "validation_median_km": 195.8529815673828,
+      "validation_p90_km": 678.681396484375,
+      "validation_energy_score_km": 215.58507628408123
+    }
+  },
+  {
+    "round": 25,
+    "validation_seconds": 4.884264986991184,
+    "coordinate": {
+      "epoch": 25,
+      "trained_this_round": true,
+      "training_loss": 0.00020892213489845973,
+      "epoch_training_seconds": 21.132848392007872,
+      "cumulative_training_seconds": 543.7195443469682,
+      "validation_mean_km": 263.24075265307175,
+      "validation_median_km": 182.5406951904297,
+      "validation_p90_km": 588.344970703125
+    },
+    "flow": {
+      "epoch": 25,
+      "trained_this_round": true,
+      "training_loss": 0.12965109286370216,
+      "epoch_training_seconds": 21.55673258000752,
+      "cumulative_training_seconds": 542.1186850490922,
+      "validation_mean_km": 272.843233852692,
+      "validation_median_km": 191.05604553222656,
+      "validation_p90_km": 606.0451049804688,
+      "validation_energy_score_km": 197.36529716037776
+    }
+  },
+  {
+    "round": 26,
+    "validation_seconds": 4.894857631006744,
+    "coordinate": {
+      "epoch": 26,
+      "trained_this_round": true,
+      "training_loss": 0.00020720502406415057,
+      "epoch_training_seconds": 20.917738659016322,
+      "cumulative_training_seconds": 564.6372830059845,
+      "validation_mean_km": 288.454956323113,
+      "validation_median_km": 205.31491088867188,
+      "validation_p90_km": 619.936767578125
+    },
+    "flow": {
+      "epoch": 26,
+      "trained_this_round": true,
+      "training_loss": 0.11018502064512677,
+      "epoch_training_seconds": 20.855212695983937,
+      "cumulative_training_seconds": 562.9738977450761,
+      "validation_mean_km": 284.8664898700518,
+      "validation_median_km": 183.6123504638672,
+      "validation_p90_km": 688.8052368164062,
+      "validation_energy_score_km": 205.3441035556575
+    }
+  },
+  {
+    "round": 27,
+    "validation_seconds": 4.810650164989056,
+    "coordinate": {
+      "epoch": 27,
+      "trained_this_round": true,
+      "training_loss": 0.0002646997377469942,
+      "epoch_training_seconds": 20.93728739002836,
+      "cumulative_training_seconds": 585.5745703960129,
+      "validation_mean_km": 252.9187685859558,
+      "validation_median_km": 210.06443786621094,
+      "validation_p90_km": 489.06201171875
+    },
+    "flow": {
+      "epoch": 27,
+      "trained_this_round": true,
+      "training_loss": 0.1265168134797866,
+      "epoch_training_seconds": 21.425611292972462,
+      "cumulative_training_seconds": 584.3995090380486,
+      "validation_mean_km": 268.0670293528646,
+      "validation_median_km": 181.69044494628906,
+      "validation_p90_km": 575.177734375,
+      "validation_energy_score_km": 201.65908876109177
+    }
+  },
+  {
+    "round": 28,
+    "validation_seconds": 4.829647520993603,
+    "coordinate": {
+      "epoch": 28,
+      "trained_this_round": true,
+      "training_loss": 0.0001997921699788536,
+      "epoch_training_seconds": 20.912044885015348,
+      "cumulative_training_seconds": 606.4866152810282,
+      "validation_mean_km": 254.7763692148763,
+      "validation_median_km": 196.87551879882812,
+      "validation_p90_km": 541.1178588867188
+    },
+    "flow": {
+      "epoch": 28,
+      "trained_this_round": true,
+      "training_loss": 0.12161530138477836,
+      "epoch_training_seconds": 20.998617603996536,
+      "cumulative_training_seconds": 605.3981266420451,
+      "validation_mean_km": 268.35226387399285,
+      "validation_median_km": 167.62767028808594,
+      "validation_p90_km": 640.9359741210938,
+      "validation_energy_score_km": 196.90236634357024
+    }
+  },
+  {
+    "round": 29,
+    "validation_seconds": 5.192559682007413,
+    "coordinate": {
+      "epoch": 29,
+      "trained_this_round": true,
+      "training_loss": 0.00020179404676880724,
+      "epoch_training_seconds": 21.636454538995167,
+      "cumulative_training_seconds": 628.1230698200234,
+      "validation_mean_km": 260.9815339114628,
+      "validation_median_km": 181.21546936035156,
+      "validation_p90_km": 575.3683471679688
+    },
+    "flow": {
+      "epoch": 29,
+      "trained_this_round": true,
+      "training_loss": 0.1312637812457342,
+      "epoch_training_seconds": 23.928146758989897,
+      "cumulative_training_seconds": 629.326273401035,
+      "validation_mean_km": 267.92865671991484,
+      "validation_median_km": 171.6675567626953,
+      "validation_p90_km": 627.6884765625,
+      "validation_energy_score_km": 197.3766952532107
+    }
+  },
+  {
+    "round": 30,
+    "validation_seconds": 5.197587511007441,
+    "coordinate": {
+      "epoch": 30,
+      "trained_this_round": true,
+      "training_loss": 0.00020927244561056907,
+      "epoch_training_seconds": 23.439186303003225,
+      "cumulative_training_seconds": 651.5622561230266,
+      "validation_mean_km": 255.17740250943183,
+      "validation_median_km": 185.3704071044922,
+      "validation_p90_km": 576.0613403320312
+    },
+    "flow": {
+      "epoch": 30,
+      "trained_this_round": true,
+      "training_loss": 0.11796802941121554,
+      "epoch_training_seconds": 23.795025583007373,
+      "cumulative_training_seconds": 653.1212989840424,
+      "validation_mean_km": 315.767891720176,
+      "validation_median_km": 173.16712951660156,
+      "validation_p90_km": 841.36962890625,
+      "validation_energy_score_km": 249.24164731878983
+    }
+  },
+  {
+    "round": 31,
+    "validation_seconds": 5.0970269280078355,
+    "coordinate": {
+      "epoch": 31,
+      "trained_this_round": true,
+      "training_loss": 0.00022531366478241164,
+      "epoch_training_seconds": 23.56188415500219,
+      "cumulative_training_seconds": 675.1241402780288,
+      "validation_mean_km": 275.2274344933115,
+      "validation_median_km": 246.30514526367188,
+      "validation_p90_km": 488.8250427246094
+    },
+    "flow": {
+      "epoch": 31,
+      "trained_this_round": true,
+      "training_loss": 0.10380776215112951,
+      "epoch_training_seconds": 24.252968120010337,
+      "cumulative_training_seconds": 677.3742671040527,
+      "validation_mean_km": 286.1446418838588,
+      "validation_median_km": 169.05548095703125,
+      "validation_p90_km": 778.658935546875,
+      "validation_energy_score_km": 215.30047861662283
+    }
+  },
+  {
+    "round": 32,
+    "validation_seconds": 5.089203221985372,
+    "coordinate": {
+      "epoch": 32,
+      "trained_this_round": true,
+      "training_loss": 0.00017454360170464616,
+      "epoch_training_seconds": 23.848521006002557,
+      "cumulative_training_seconds": 698.9726612840313,
+      "validation_mean_km": 242.73467950689982,
+      "validation_median_km": 179.87911987304688,
+      "validation_p90_km": 520.7151489257812
+    },
+    "flow": {
+      "epoch": 32,
+      "trained_this_round": true,
+      "training_loss": 0.10520290510445039,
+      "epoch_training_seconds": 23.303569215000607,
+      "cumulative_training_seconds": 700.6778363190533,
+      "validation_mean_km": 266.81919366891924,
+      "validation_median_km": 148.64125061035156,
+      "validation_p90_km": 693.4014892578125,
+      "validation_energy_score_km": 213.49918582401233
+    }
+  },
+  {
+    "round": 33,
+    "validation_seconds": 5.0746752790000755,
+    "coordinate": {
+      "epoch": 33,
+      "trained_this_round": true,
+      "training_loss": 0.00016755483284549977,
+      "epoch_training_seconds": 23.043475247977767,
+      "cumulative_training_seconds": 722.0161365320091,
+      "validation_mean_km": 295.17701055474356,
+      "validation_median_km": 202.49710083007812,
+      "validation_p90_km": 689.6361694335938
+    },
+    "flow": {
+      "epoch": 33,
+      "trained_this_round": true,
+      "training_loss": 0.12154697236704932,
+      "epoch_training_seconds": 23.9145965600037,
+      "cumulative_training_seconds": 724.592432879057,
+      "validation_mean_km": 280.0340135555791,
+      "validation_median_km": 192.4007568359375,
+      "validation_p90_km": 653.5133666992188,
+      "validation_energy_score_km": 208.65396522111698
+    }
+  },
+  {
+    "round": 34,
+    "validation_seconds": 5.087925111991353,
+    "coordinate": {
+      "epoch": 34,
+      "trained_this_round": true,
+      "training_loss": 0.00018960565878407774,
+      "epoch_training_seconds": 23.696527211985085,
+      "cumulative_training_seconds": 745.7126637439942,
+      "validation_mean_km": 260.67444707381645,
+      "validation_median_km": 172.7064208984375,
+      "validation_p90_km": 615.6289672851562
+    },
+    "flow": {
+      "epoch": 34,
+      "trained_this_round": true,
+      "training_loss": 0.10964378282702793,
+      "epoch_training_seconds": 23.913632898998912,
+      "cumulative_training_seconds": 748.5060657780559,
+      "validation_mean_km": 262.79508976368936,
+      "validation_median_km": 160.7902069091797,
+      "validation_p90_km": 675.4944458007812,
+      "validation_energy_score_km": 200.00024566388512
+    }
+  },
+  {
+    "round": 35,
+    "validation_seconds": 5.157467406010255,
+    "coordinate": {
+      "epoch": 35,
+      "trained_this_round": true,
+      "training_loss": 0.0001678940456314665,
+      "epoch_training_seconds": 23.108722840988776,
+      "cumulative_training_seconds": 768.821386584983,
+      "validation_mean_km": 242.76041712940966,
+      "validation_median_km": 173.86447143554688,
+      "validation_p90_km": 546.1019287109375
+    },
+    "flow": {
+      "epoch": 35,
+      "trained_this_round": true,
+      "training_loss": 0.10938956040942498,
+      "epoch_training_seconds": 24.172791983000934,
+      "cumulative_training_seconds": 772.6788577610569,
+      "validation_mean_km": 299.15919062747565,
+      "validation_median_km": 194.8025360107422,
+      "validation_p90_km": 783.1389770507812,
+      "validation_energy_score_km": 219.68438271799675
+    }
+  },
+  {
+    "round": 36,
+    "validation_seconds": 5.235444143996574,
+    "coordinate": {
+      "epoch": 36,
+      "trained_this_round": true,
+      "training_loss": 0.0001648273438862821,
+      "epoch_training_seconds": 23.07026821002364,
+      "cumulative_training_seconds": 791.8916547950066,
+      "validation_mean_km": 254.43181741755942,
+      "validation_median_km": 169.40277099609375,
+      "validation_p90_km": 584.6624145507812
+    },
+    "flow": {
+      "epoch": 36,
+      "trained_this_round": true,
+      "training_loss": 0.10112276331191183,
+      "epoch_training_seconds": 22.81874665399664,
+      "cumulative_training_seconds": 795.4976044150535,
+      "validation_mean_km": 284.30607086761046,
+      "validation_median_km": 185.94918823242188,
+      "validation_p90_km": 730.8740234375,
+      "validation_energy_score_km": 218.26147548230344
+    }
+  },
+  {
+    "round": 37,
+    "validation_seconds": 4.9905467630014755,
+    "coordinate": {
+      "epoch": 37,
+      "trained_this_round": true,
+      "training_loss": 0.00015823621092093962,
+      "epoch_training_seconds": 22.57403089199215,
+      "cumulative_training_seconds": 814.4656856869988,
+      "validation_mean_km": 253.11587964942854,
+      "validation_median_km": 176.67027282714844,
+      "validation_p90_km": 586.3825073242188
+    },
+    "flow": {
+      "epoch": 37,
+      "trained_this_round": true,
+      "training_loss": 0.10304767284529591,
+      "epoch_training_seconds": 21.461720109015005,
+      "cumulative_training_seconds": 816.9593245240685,
+      "validation_mean_km": 251.17029921141042,
+      "validation_median_km": 148.57440185546875,
+      "validation_p90_km": 627.912109375,
+      "validation_energy_score_km": 187.62358848999511
+    }
+  },
+  {
+    "round": 38,
+    "validation_seconds": 4.895406736002769,
+    "coordinate": {
+      "epoch": 38,
+      "trained_this_round": true,
+      "training_loss": 0.0001819072810230205,
+      "epoch_training_seconds": 20.701954662014032,
+      "cumulative_training_seconds": 835.1676403490128,
+      "validation_mean_km": 243.32137880909087,
+      "validation_median_km": 171.84097290039062,
+      "validation_p90_km": 545.3378295898438
+    },
+    "flow": {
+      "epoch": 38,
+      "trained_this_round": true,
+      "training_loss": 0.12069994520424004,
+      "epoch_training_seconds": 20.903236356010893,
+      "cumulative_training_seconds": 837.8625608800794,
+      "validation_mean_km": 284.8773379118546,
+      "validation_median_km": 181.62107849121094,
+      "validation_p90_km": 676.3959350585938,
+      "validation_energy_score_km": 209.547549433239
+    }
+  },
+  {
+    "round": 39,
+    "validation_seconds": 5.06526993602165,
+    "coordinate": {
+      "epoch": 39,
+      "trained_this_round": true,
+      "training_loss": 0.0001633503138775519,
+      "epoch_training_seconds": 21.520963488001144,
+      "cumulative_training_seconds": 856.6886038370139,
+      "validation_mean_km": 261.42489001516344,
+      "validation_median_km": 172.7282257080078,
+      "validation_p90_km": 613.4415283203125
+    },
+    "flow": {
+      "epoch": 39,
+      "trained_this_round": true,
+      "training_loss": 0.09557229955556534,
+      "epoch_training_seconds": 21.57349014398642,
+      "cumulative_training_seconds": 859.4360510240658,
+      "validation_mean_km": 268.1684146418451,
+      "validation_median_km": 157.8842315673828,
+      "validation_p90_km": 678.7079467773438,
+      "validation_energy_score_km": 204.40902744005146
+    }
+  },
+  {
+    "round": 40,
+    "validation_seconds": 4.999339711997891,
+    "coordinate": {
+      "epoch": 40,
+      "trained_this_round": true,
+      "training_loss": 0.00016530638106231134,
+      "epoch_training_seconds": 21.45501092300401,
+      "cumulative_training_seconds": 878.143614760018,
+      "validation_mean_km": 277.04475205822996,
+      "validation_median_km": 180.80787658691406,
+      "validation_p90_km": 654.9417114257812
+    },
+    "flow": {
+      "epoch": 40,
+      "trained_this_round": true,
+      "training_loss": 0.09814612346931131,
+      "epoch_training_seconds": 22.21035161599866,
+      "cumulative_training_seconds": 881.6464026400645,
+      "validation_mean_km": 277.10464331105317,
+      "validation_median_km": 172.16241455078125,
+      "validation_p90_km": 714.48291015625,
+      "validation_energy_score_km": 207.68375939690003
+    }
+  },
+  {
+    "round": 41,
+    "validation_seconds": 4.911175938002998,
+    "coordinate": {
+      "epoch": 41,
+      "trained_this_round": true,
+      "training_loss": 0.00016303040439015354,
+      "epoch_training_seconds": 21.832463645987445,
+      "cumulative_training_seconds": 899.9760784060054,
+      "validation_mean_km": 231.90305592975574,
+      "validation_median_km": 161.36257934570312,
+      "validation_p90_km": 504.68243408203125
+    },
+    "flow": {
+      "epoch": 41,
+      "trained_this_round": true,
+      "training_loss": 0.10773713468934931,
+      "epoch_training_seconds": 20.87351099800435,
+      "cumulative_training_seconds": 902.5199136380688,
+      "validation_mean_km": 259.5329024769894,
+      "validation_median_km": 156.0978546142578,
+      "validation_p90_km": 645.4468994140625,
+      "validation_energy_score_km": 191.48167011230433
+    }
+  },
+  {
+    "round": 42,
+    "validation_seconds": 4.825912328000413,
+    "coordinate": {
+      "epoch": 42,
+      "trained_this_round": true,
+      "training_loss": 0.00018301868961404012,
+      "epoch_training_seconds": 20.770039633003762,
+      "cumulative_training_seconds": 920.7461180390092,
+      "validation_mean_km": 258.17750567293274,
+      "validation_median_km": 159.37657165527344,
+      "validation_p90_km": 615.0887451171875
+    },
+    "flow": {
+      "epoch": 42,
+      "trained_this_round": true,
+      "training_loss": 0.10246147977841365,
+      "epoch_training_seconds": 20.784029417001875,
+      "cumulative_training_seconds": 923.3039430550707,
+      "validation_mean_km": 246.6215811566848,
+      "validation_median_km": 150.01353454589844,
+      "validation_p90_km": 608.1841430664062,
+      "validation_energy_score_km": 186.14861200494133
+    }
+  },
+  {
+    "round": 43,
+    "validation_seconds": 4.911166478996165,
+    "coordinate": {
+      "epoch": 43,
+      "trained_this_round": true,
+      "training_loss": 0.0001711887442977922,
+      "epoch_training_seconds": 21.906706709996797,
+      "cumulative_training_seconds": 942.652824749006,
+      "validation_mean_km": 236.69081788559527,
+      "validation_median_km": 168.9486083984375,
+      "validation_p90_km": 536.9701538085938
+    },
+    "flow": {
+      "epoch": 43,
+      "trained_this_round": true,
+      "training_loss": 0.10566098844646511,
+      "epoch_training_seconds": 21.454877011012286,
+      "cumulative_training_seconds": 944.758820066083,
+      "validation_mean_km": 262.19000369351295,
+      "validation_median_km": 149.15293884277344,
+      "validation_p90_km": 711.099609375,
+      "validation_energy_score_km": 208.45395926861795
+    }
+  },
+  {
+    "round": 44,
+    "validation_seconds": 4.827751271019224,
+    "coordinate": {
+      "epoch": 44,
+      "trained_this_round": true,
+      "training_loss": 0.00017492041885069814,
+      "epoch_training_seconds": 20.832362176006427,
+      "cumulative_training_seconds": 963.4851869250124,
+      "validation_mean_km": 251.9991429910507,
+      "validation_median_km": 159.2998046875,
+      "validation_p90_km": 592.630615234375
+    },
+    "flow": {
+      "epoch": 44,
+      "trained_this_round": true,
+      "training_loss": 0.09321830865970965,
+      "epoch_training_seconds": 21.422666995989857,
+      "cumulative_training_seconds": 966.1814870620728,
+      "validation_mean_km": 258.1895574797755,
+      "validation_median_km": 148.71737670898438,
+      "validation_p90_km": 686.1656494140625,
+      "validation_energy_score_km": 199.5792800119867
+    }
+  },
+  {
+    "round": 45,
+    "validation_seconds": 4.954315070004668,
+    "coordinate": {
+      "epoch": 45,
+      "trained_this_round": true,
+      "training_loss": 0.00017538607648560448,
+      "epoch_training_seconds": 20.931627328012837,
+      "cumulative_training_seconds": 984.4168142530252,
+      "validation_mean_km": 229.86073774331223,
+      "validation_median_km": 163.5116424560547,
+      "validation_p90_km": 529.8934936523438
+    },
+    "flow": {
+      "epoch": 45,
+      "trained_this_round": true,
+      "training_loss": 0.09452982441823285,
+      "epoch_training_seconds": 21.082430622016545,
+      "cumulative_training_seconds": 987.2639176840894,
+      "validation_mean_km": 277.3492832419801,
+      "validation_median_km": 154.84353637695312,
+      "validation_p90_km": 753.32666015625,
+      "validation_energy_score_km": 214.18640479561392
+    }
+  },
+  {
+    "round": 46,
+    "validation_seconds": 5.162221889011562,
+    "coordinate": {
+      "epoch": 46,
+      "trained_this_round": true,
+      "training_loss": 0.00022181691329135932,
+      "epoch_training_seconds": 22.02691049600253,
+      "cumulative_training_seconds": 1006.4437247490278,
+      "validation_mean_km": 245.9971868631769,
+      "validation_median_km": 157.79345703125,
+      "validation_p90_km": 587.1259765625
+    },
+    "flow": {
+      "epoch": 46,
+      "trained_this_round": true,
+      "training_loss": 0.10060111849670002,
+      "epoch_training_seconds": 21.607381148991408,
+      "cumulative_training_seconds": 1008.8712988330808,
+      "validation_mean_km": 252.95911684898272,
+      "validation_median_km": 144.3479766845703,
+      "validation_p90_km": 627.1817626953125,
+      "validation_energy_score_km": 184.79719504611717
+    }
+  },
+  {
+    "round": 47,
+    "validation_seconds": 4.902343424997525,
+    "coordinate": {
+      "epoch": 47,
+      "trained_this_round": true,
+      "training_loss": 0.00019766688755271295,
+      "epoch_training_seconds": 21.92999038301059,
+      "cumulative_training_seconds": 1028.3737151320383,
+      "validation_mean_km": 241.75606655965407,
+      "validation_median_km": 153.90359497070312,
+      "validation_p90_km": 595.9747924804688
+    },
+    "flow": {
+      "epoch": 47,
+      "trained_this_round": true,
+      "training_loss": 0.09950275796065164,
+      "epoch_training_seconds": 20.81028435699409,
+      "cumulative_training_seconds": 1029.681583190075,
+      "validation_mean_km": 238.93791009659626,
+      "validation_median_km": 115.91155242919922,
+      "validation_p90_km": 650.1563720703125,
+      "validation_energy_score_km": 189.93714577655226
+    }
+  },
+  {
+    "round": 48,
+    "validation_seconds": 5.091219658992486,
+    "coordinate": {
+      "epoch": 48,
+      "trained_this_round": true,
+      "training_loss": 0.00016838599781826284,
+      "epoch_training_seconds": 21.113875144015765,
+      "cumulative_training_seconds": 1049.487590276054,
+      "validation_mean_km": 227.6128991948658,
+      "validation_median_km": 159.53640747070312,
+      "validation_p90_km": 499.4517822265625
+    },
+    "flow": {
+      "epoch": 48,
+      "trained_this_round": true,
+      "training_loss": 0.08940089574301398,
+      "epoch_training_seconds": 20.70375421299832,
+      "cumulative_training_seconds": 1050.3853374030732,
+      "validation_mean_km": 277.13717138630847,
+      "validation_median_km": 174.17721557617188,
+      "validation_p90_km": 623.30517578125,
+      "validation_energy_score_km": 214.94124697656872
+    }
+  },
+  {
+    "round": 49,
+    "validation_seconds": 5.3478583749965765,
+    "coordinate": {
+      "epoch": 49,
+      "trained_this_round": true,
+      "training_loss": 0.00016003931864470012,
+      "epoch_training_seconds": 23.299180574016646,
+      "cumulative_training_seconds": 1072.7867708500708,
+      "validation_mean_km": 221.44325044065783,
+      "validation_median_km": 151.252685546875,
+      "validation_p90_km": 516.530517578125
+    },
+    "flow": {
+      "epoch": 49,
+      "trained_this_round": true,
+      "training_loss": 0.10020685762304479,
+      "epoch_training_seconds": 23.839298692997545,
+      "cumulative_training_seconds": 1074.2246360960708,
+      "validation_mean_km": 288.68961833980046,
+      "validation_median_km": 186.28268432617188,
+      "validation_p90_km": 677.6414184570312,
+      "validation_energy_score_km": 215.074148697493
+    }
+  },
+  {
+    "round": 50,
+    "validation_seconds": 5.119077478011604,
+    "coordinate": {
+      "epoch": 50,
+      "trained_this_round": true,
+      "training_loss": 0.00014925593800632053,
+      "epoch_training_seconds": 22.59458462501061,
+      "cumulative_training_seconds": 1095.3813554750814,
+      "validation_mean_km": 224.23779729015493,
+      "validation_median_km": 141.28814697265625,
+      "validation_p90_km": 524.1773681640625
+    },
+    "flow": {
+      "epoch": 50,
+      "trained_this_round": true,
+      "training_loss": 0.1033425875430798,
+      "epoch_training_seconds": 23.054290353989927,
+      "cumulative_training_seconds": 1097.2789264500607,
+      "validation_mean_km": 238.4734166323184,
+      "validation_median_km": 135.1597442626953,
+      "validation_p90_km": 586.2570190429688,
+      "validation_energy_score_km": 185.88539751716283
+    }
+  },
+  {
+    "round": 51,
+    "validation_seconds": 5.118448074994376,
+    "coordinate": {
+      "epoch": 51,
+      "trained_this_round": true,
+      "training_loss": 0.00014512674171505884,
+      "epoch_training_seconds": 23.942168443027185,
+      "cumulative_training_seconds": 1119.3235239181085,
+      "validation_mean_km": 249.88772132358508,
+      "validation_median_km": 152.0681610107422,
+      "validation_p90_km": 613.4688110351562
+    },
+    "flow": {
+      "epoch": 51,
+      "trained_this_round": true,
+      "training_loss": 0.09256277674744166,
+      "epoch_training_seconds": 22.944079684995813,
+      "cumulative_training_seconds": 1120.2230061350565,
+      "validation_mean_km": 268.6731125391866,
+      "validation_median_km": 128.8329620361328,
+      "validation_p90_km": 777.0988159179688,
+      "validation_energy_score_km": 212.38743797974402
+    }
+  },
+  {
+    "round": 52,
+    "validation_seconds": 5.137153093004599,
+    "coordinate": {
+      "epoch": 52,
+      "trained_this_round": true,
+      "training_loss": 0.00013995105404660145,
+      "epoch_training_seconds": 23.119884755986277,
+      "cumulative_training_seconds": 1142.4434086740948,
+      "validation_mean_km": 228.6759300474717,
+      "validation_median_km": 168.02127075195312,
+      "validation_p90_km": 524.181396484375
+    },
+    "flow": {
+      "epoch": 52,
+      "trained_this_round": true,
+      "training_loss": 0.07733116782819743,
+      "epoch_training_seconds": 23.208845151006244,
+      "cumulative_training_seconds": 1143.4318512860627,
+      "validation_mean_km": 238.71535423418476,
+      "validation_median_km": 137.58819580078125,
+      "validation_p90_km": 597.1990356445312,
+      "validation_energy_score_km": 182.6202667114118
+    }
+  },
+  {
+    "round": 53,
+    "validation_seconds": 5.107656779990066,
+    "coordinate": {
+      "epoch": 53,
+      "trained_this_round": true,
+      "training_loss": 0.00014048684402523335,
+      "epoch_training_seconds": 24.041210170980776,
+      "cumulative_training_seconds": 1166.4846188450756,
+      "validation_mean_km": 247.96795337860317,
+      "validation_median_km": 159.18324279785156,
+      "validation_p90_km": 597.4837036132812
+    },
+    "flow": {
+      "epoch": 53,
+      "trained_this_round": true,
+      "training_loss": 0.08864628737276739,
+      "epoch_training_seconds": 23.907518639985938,
+      "cumulative_training_seconds": 1167.3393699260487,
+      "validation_mean_km": 256.9436194116518,
+      "validation_median_km": 129.8164825439453,
+      "validation_p90_km": 730.733642578125,
+      "validation_energy_score_km": 209.72640995357347
+    }
+  },
+  {
+    "round": 54,
+    "validation_seconds": 5.235422286990797,
+    "coordinate": {
+      "epoch": 54,
+      "trained_this_round": true,
+      "training_loss": 0.00015758460137171268,
+      "epoch_training_seconds": 22.074471368978266,
+      "cumulative_training_seconds": 1188.5590902140539,
+      "validation_mean_km": 253.9102372152036,
+      "validation_median_km": 150.74119567871094,
+      "validation_p90_km": 647.404296875
+    },
+    "flow": {
+      "epoch": 54,
+      "trained_this_round": true,
+      "training_loss": 0.08410301272969334,
+      "epoch_training_seconds": 21.465508848021273,
+      "cumulative_training_seconds": 1188.80487877407,
+      "validation_mean_km": 241.83159940684686,
+      "validation_median_km": 131.4185028076172,
+      "validation_p90_km": 634.7076416015625,
+      "validation_energy_score_km": 188.76020723622233
+    }
+  },
+  {
+    "round": 55,
+    "validation_seconds": 5.171277390996693,
+    "coordinate": {
+      "epoch": 55,
+      "trained_this_round": true,
+      "training_loss": 0.00015208384637653723,
+      "epoch_training_seconds": 21.878079757996602,
+      "cumulative_training_seconds": 1210.4371699720505,
+      "validation_mean_km": 246.03685937470647,
+      "validation_median_km": 142.10726928710938,
+      "validation_p90_km": 630.60302734375
+    },
+    "flow": {
+      "epoch": 55,
+      "trained_this_round": true,
+      "training_loss": 0.08559641057672521,
+      "epoch_training_seconds": 22.49388936100877,
+      "cumulative_training_seconds": 1211.2987681350787,
+      "validation_mean_km": 235.11604773179891,
+      "validation_median_km": 142.0700225830078,
+      "validation_p90_km": 576.4593505859375,
+      "validation_energy_score_km": 180.64605871545368
+    }
+  },
+  {
+    "round": 56,
+    "validation_seconds": 5.002785408985801,
+    "coordinate": {
+      "epoch": 56,
+      "trained_this_round": true,
+      "training_loss": 0.00016386463311698188,
+      "epoch_training_seconds": 21.82986730101402,
+      "cumulative_training_seconds": 1232.2670372730645,
+      "validation_mean_km": 263.0765797655424,
+      "validation_median_km": 164.39852905273438,
+      "validation_p90_km": 632.193359375
+    },
+    "flow": {
+      "epoch": 56,
+      "trained_this_round": true,
+      "training_loss": 0.09602729233054372,
+      "epoch_training_seconds": 22.59472080101841,
+      "cumulative_training_seconds": 1233.8934889360971,
+      "validation_mean_km": 239.06185030337056,
+      "validation_median_km": 136.72647094726562,
+      "validation_p90_km": 616.4656982421875,
+      "validation_energy_score_km": 185.68428856175333
+    }
+  },
+  {
+    "round": 57,
+    "validation_seconds": 5.044722760998411,
+    "coordinate": {
+      "epoch": 57,
+      "trained_this_round": true,
+      "training_loss": 0.0001592817651925918,
+      "epoch_training_seconds": 22.606714714987902,
+      "cumulative_training_seconds": 1254.8737519880524,
+      "validation_mean_km": 214.72007880821926,
+      "validation_median_km": 149.0266876220703,
+      "validation_p90_km": 492.86981201171875
+    },
+    "flow": {
+      "epoch": 57,
+      "trained_this_round": true,
+      "training_loss": 0.08681898898485174,
+      "epoch_training_seconds": 21.123340124991955,
+      "cumulative_training_seconds": 1255.016829061089,
+      "validation_mean_km": 267.37340326958446,
+      "validation_median_km": 125.7164535522461,
+      "validation_p90_km": 755.4955444335938,
+      "validation_energy_score_km": 210.169265860551
+    }
+  },
+  {
+    "round": 58,
+    "validation_seconds": 4.876930641999934,
+    "coordinate": {
+      "epoch": 58,
+      "trained_this_round": true,
+      "training_loss": 0.00015438476491701024,
+      "epoch_training_seconds": 21.235073450981872,
+      "cumulative_training_seconds": 1276.1088254390343,
+      "validation_mean_km": 214.37150243899916,
+      "validation_median_km": 136.7490692138672,
+      "validation_p90_km": 519.204833984375
+    },
+    "flow": {
+      "epoch": 58,
+      "trained_this_round": true,
+      "training_loss": 0.09079474530266171,
+      "epoch_training_seconds": 21.719333561020903,
+      "cumulative_training_seconds": 1276.73616262211,
+      "validation_mean_km": 254.04754046908232,
+      "validation_median_km": 133.516357421875,
+      "validation_p90_km": 716.4776611328125,
+      "validation_energy_score_km": 195.9480360732744
+    }
+  },
+  {
+    "round": 59,
+    "validation_seconds": 4.988588086998789,
+    "coordinate": {
+      "epoch": 59,
+      "trained_this_round": true,
+      "training_loss": 0.0001498519926192605,
+      "epoch_training_seconds": 21.40116692299489,
+      "cumulative_training_seconds": 1297.5099923620292,
+      "validation_mean_km": 236.56342158110246,
+      "validation_median_km": 146.55746459960938,
+      "validation_p90_km": 598.4210815429688
+    },
+    "flow": {
+      "epoch": 59,
+      "trained_this_round": true,
+      "training_loss": 0.08108938447443574,
+      "epoch_training_seconds": 20.990043810015777,
+      "cumulative_training_seconds": 1297.7262064321258,
+      "validation_mean_km": 240.70851602748002,
+      "validation_median_km": 130.7479248046875,
+      "validation_p90_km": 654.7733154296875,
+      "validation_energy_score_km": 188.80491794437785
+    }
+  },
+  {
+    "round": 60,
+    "validation_seconds": 4.895719379012007,
+    "coordinate": {
+      "epoch": 60,
+      "trained_this_round": true,
+      "training_loss": 0.0001238937257096472,
+      "epoch_training_seconds": 21.50662710997858,
+      "cumulative_training_seconds": 1319.0166194720077,
+      "validation_mean_km": 222.00537882380408,
+      "validation_median_km": 132.71347045898438,
+      "validation_p90_km": 555.8740234375
+    },
+    "flow": {
+      "epoch": 60,
+      "trained_this_round": true,
+      "training_loss": 0.0855479748880138,
+      "epoch_training_seconds": 20.748697514995,
+      "cumulative_training_seconds": 1318.4749039471208,
+      "validation_mean_km": 258.99770311141725,
+      "validation_median_km": 127.72731018066406,
+      "validation_p90_km": 729.685546875,
+      "validation_energy_score_km": 207.34277202226477
+    }
+  },
+  {
+    "round": 61,
+    "validation_seconds": 4.824586740985978,
+    "coordinate": {
+      "epoch": 61,
+      "trained_this_round": true,
+      "training_loss": 0.00015674022805419645,
+      "epoch_training_seconds": 21.074958354991395,
+      "cumulative_training_seconds": 1340.0915778269991,
+      "validation_mean_km": 229.3440104933025,
+      "validation_median_km": 154.57740783691406,
+      "validation_p90_km": 539.3070678710938
+    },
+    "flow": {
+      "epoch": 61,
+      "trained_this_round": true,
+      "training_loss": 0.08615998936408363,
+      "epoch_training_seconds": 21.411167215992464,
+      "cumulative_training_seconds": 1339.8860711631132,
+      "validation_mean_km": 240.79077943893537,
+      "validation_median_km": 134.07972717285156,
+      "validation_p90_km": 622.0010375976562,
+      "validation_energy_score_km": 184.64390365373623
+    }
+  },
+  {
+    "round": 62,
+    "validation_seconds": 5.236493106989656,
+    "coordinate": {
+      "epoch": 62,
+      "trained_this_round": true,
+      "training_loss": 0.00016349102647355055,
+      "epoch_training_seconds": 22.37626653900952,
+      "cumulative_training_seconds": 1362.4678443660086,
+      "validation_mean_km": 239.43924750479735,
+      "validation_median_km": 142.23573303222656,
+      "validation_p90_km": 621.7599487304688
+    },
+    "flow": {
+      "epoch": 62,
+      "trained_this_round": true,
+      "training_loss": 0.08809520100750746,
+      "epoch_training_seconds": 21.28946843900485,
+      "cumulative_training_seconds": 1361.175539602118,
+      "validation_mean_km": 235.02821974950743,
+      "validation_median_km": 130.3156280517578,
+      "validation_p90_km": 655.6246337890625,
+      "validation_energy_score_km": 188.99130883424178
+    }
+  },
+  {
+    "round": 63,
+    "validation_seconds": 5.199037326994585,
+    "coordinate": {
+      "epoch": 63,
+      "trained_this_round": true,
+      "training_loss": 0.0001378760953938782,
+      "epoch_training_seconds": 22.046868887002347,
+      "cumulative_training_seconds": 1384.514713253011,
+      "validation_mean_km": 216.74039824808216,
+      "validation_median_km": 133.9161376953125,
+      "validation_p90_km": 517.5941162109375
+    },
+    "flow": {
+      "epoch": 63,
+      "trained_this_round": true,
+      "training_loss": 0.08885607799223573,
+      "epoch_training_seconds": 20.807606440997915,
+      "cumulative_training_seconds": 1381.983146043116,
+      "validation_mean_km": 294.037604226264,
+      "validation_median_km": 206.2236328125,
+      "validation_p90_km": 717.0447998046875,
+      "validation_energy_score_km": 227.45231423279787
+    }
+  },
+  {
+    "round": 64,
+    "validation_seconds": 4.8826663570071105,
+    "coordinate": {
+      "epoch": 64,
+      "trained_this_round": true,
+      "training_loss": 0.00015112594311243027,
+      "epoch_training_seconds": 21.275118429010035,
+      "cumulative_training_seconds": 1405.789831682021,
+      "validation_mean_km": 216.14220158077214,
+      "validation_median_km": 141.17724609375,
+      "validation_p90_km": 491.9826354980469
+    },
+    "flow": {
+      "epoch": 64,
+      "trained_this_round": true,
+      "training_loss": 0.08016180609972283,
+      "epoch_training_seconds": 20.6193569629977,
+      "cumulative_training_seconds": 1402.6025030061137,
+      "validation_mean_km": 229.1382734227235,
+      "validation_median_km": 115.97804260253906,
+      "validation_p90_km": 624.7505493164062,
+      "validation_energy_score_km": 184.8922733371263
+    }
+  },
+  {
+    "round": 65,
+    "validation_seconds": 4.9012478519871365,
+    "coordinate": {
+      "epoch": 65,
+      "trained_this_round": true,
+      "training_loss": 0.0001436223905600871,
+      "epoch_training_seconds": 20.918822670995723,
+      "cumulative_training_seconds": 1426.7086543530168,
+      "validation_mean_km": 210.37960906050571,
+      "validation_median_km": 145.41970825195312,
+      "validation_p90_km": 475.7908935546875
+    },
+    "flow": {
+      "epoch": 65,
+      "trained_this_round": true,
+      "training_loss": 0.08055931375815864,
+      "epoch_training_seconds": 21.3106948150089,
+      "cumulative_training_seconds": 1423.9131978211226,
+      "validation_mean_km": 258.6647929174131,
+      "validation_median_km": 124.3329086303711,
+      "validation_p90_km": 756.2217407226562,
+      "validation_energy_score_km": 200.7080700544798
+    }
+  },
+  {
+    "round": 66,
+    "validation_seconds": 4.9118831689993385,
+    "coordinate": {
+      "epoch": 66,
+      "trained_this_round": true,
+      "training_loss": 0.0001345703557796677,
+      "epoch_training_seconds": 20.923884527990595,
+      "cumulative_training_seconds": 1447.6325388810073,
+      "validation_mean_km": 199.31676707960648,
+      "validation_median_km": 128.97799682617188,
+      "validation_p90_km": 493.9515380859375
+    },
+    "flow": {
+      "epoch": 66,
+      "trained_this_round": true,
+      "training_loss": 0.09147599239872485,
+      "epoch_training_seconds": 20.940040124987718,
+      "cumulative_training_seconds": 1444.8532379461103,
+      "validation_mean_km": 237.87336984433625,
+      "validation_median_km": 138.92884826660156,
+      "validation_p90_km": 593.6802978515625,
+      "validation_energy_score_km": 181.59653182651687
+    }
+  },
+  {
+    "round": 67,
+    "validation_seconds": 5.051414014014881,
+    "coordinate": {
+      "epoch": 67,
+      "trained_this_round": true,
+      "training_loss": 0.00011107985973717824,
+      "epoch_training_seconds": 21.414244535000762,
+      "cumulative_training_seconds": 1469.046783416008,
+      "validation_mean_km": 215.86069900138426,
+      "validation_median_km": 116.32160186767578,
+      "validation_p90_km": 573.13427734375
+    },
+    "flow": {
+      "epoch": 67,
+      "trained_this_round": true,
+      "training_loss": 0.09078474839358645,
+      "epoch_training_seconds": 22.27667284500785,
+      "cumulative_training_seconds": 1467.1299107911182,
+      "validation_mean_km": 257.6315621740485,
+      "validation_median_km": 144.53564453125,
+      "validation_p90_km": 721.1533203125,
+      "validation_energy_score_km": 203.90747621348575
+    }
+  },
+  {
+    "round": 68,
+    "validation_seconds": 5.124887263023993,
+    "coordinate": {
+      "epoch": 68,
+      "trained_this_round": true,
+      "training_loss": 0.00011819261276115895,
+      "epoch_training_seconds": 21.77741893401253,
+      "cumulative_training_seconds": 1490.8242023500206,
+      "validation_mean_km": 227.1213235950579,
+      "validation_median_km": 132.5354766845703,
+      "validation_p90_km": 567.2778930664062
+    },
+    "flow": {
+      "epoch": 68,
+      "trained_this_round": true,
+      "training_loss": 0.06828829515890886,
+      "epoch_training_seconds": 22.969827651017113,
+      "cumulative_training_seconds": 1490.0997384421353,
+      "validation_mean_km": 266.5755950805797,
+      "validation_median_km": 146.99981689453125,
+      "validation_p90_km": 770.4896240234375,
+      "validation_energy_score_km": 204.95188834301666
+    }
+  },
+  {
+    "round": 69,
+    "validation_seconds": 4.966858901985688,
+    "coordinate": {
+      "epoch": 69,
+      "trained_this_round": true,
+      "training_loss": 0.00011150524866374455,
+      "epoch_training_seconds": 21.011505672999192,
+      "cumulative_training_seconds": 1511.8357080230198,
+      "validation_mean_km": 238.70617238389545,
+      "validation_median_km": 162.25730895996094,
+      "validation_p90_km": 548.4322509765625
+    },
+    "flow": {
+      "epoch": 69,
+      "trained_this_round": true,
+      "training_loss": 0.08322601032762274,
+      "epoch_training_seconds": 20.824136935028946,
+      "cumulative_training_seconds": 1510.9238753771642,
+      "validation_mean_km": 263.4098122387238,
+      "validation_median_km": 142.3955841064453,
+      "validation_p90_km": 678.6302490234375,
+      "validation_energy_score_km": 206.000999793308
+    }
+  },
+  {
+    "round": 70,
+    "validation_seconds": 4.848957715992583,
+    "coordinate": {
+      "epoch": 70,
+      "trained_this_round": true,
+      "training_loss": 0.0002079680368338628,
+      "epoch_training_seconds": 20.59201731500798,
+      "cumulative_training_seconds": 1532.4277253380278,
+      "validation_mean_km": 242.18216473764357,
+      "validation_median_km": 148.9569091796875,
+      "validation_p90_km": 598.3502807617188
+    },
+    "flow": {
+      "epoch": 70,
+      "trained_this_round": true,
+      "training_loss": 0.07640821851295962,
+      "epoch_training_seconds": 20.885093971999595,
+      "cumulative_training_seconds": 1531.8089693491638,
+      "validation_mean_km": 243.38116192981363,
+      "validation_median_km": 123.63459777832031,
+      "validation_p90_km": 664.8876953125,
+      "validation_energy_score_km": 196.94353027583804
+    }
+  },
+  {
+    "round": 71,
+    "validation_seconds": 6.622457127989037,
+    "coordinate": {
+      "epoch": 71,
+      "trained_this_round": true,
+      "training_loss": 0.00017472840462241866,
+      "epoch_training_seconds": 21.513502749992767,
+      "cumulative_training_seconds": 1553.9412280880206,
+      "validation_mean_km": 307.4664825667506,
+      "validation_median_km": 168.7103729248047,
+      "validation_p90_km": 808.109619140625
+    },
+    "flow": {
+      "epoch": 71,
+      "trained_this_round": true,
+      "training_loss": 0.07512658680684137,
+      "epoch_training_seconds": 22.258047229988733,
+      "cumulative_training_seconds": 1554.0670165791526,
+      "validation_mean_km": 236.681759429469,
+      "validation_median_km": 124.52764129638672,
+      "validation_p90_km": 645.392578125,
+      "validation_energy_score_km": 198.61760992861994
+    }
+  },
+  {
+    "round": 72,
+    "validation_seconds": 5.018721492990153,
+    "coordinate": {
+      "epoch": 72,
+      "trained_this_round": true,
+      "training_loss": 0.00014937284133950552,
+      "epoch_training_seconds": 21.254623771004844,
+      "cumulative_training_seconds": 1575.1958518590254,
+      "validation_mean_km": 272.048495258292,
+      "validation_median_km": 157.19874572753906,
+      "validation_p90_km": 699.9822998046875
+    },
+    "flow": {
+      "epoch": 72,
+      "trained_this_round": true,
+      "training_loss": 0.07999085535537846,
+      "epoch_training_seconds": 22.494467608019477,
+      "cumulative_training_seconds": 1576.561484187172,
+      "validation_mean_km": 242.18962976970715,
+      "validation_median_km": 123.16399383544922,
+      "validation_p90_km": 648.4991455078125,
+      "validation_energy_score_km": 197.9953869873108
+    }
+  },
+  {
+    "round": 73,
+    "validation_seconds": 4.953770927997539,
+    "coordinate": {
+      "epoch": 73,
+      "trained_this_round": true,
+      "training_loss": 0.0001451050673007662,
+      "epoch_training_seconds": 20.71146482898621,
+      "cumulative_training_seconds": 1595.9073166880116,
+      "validation_mean_km": 203.23443726925882,
+      "validation_median_km": 134.9984130859375,
+      "validation_p90_km": 481.714599609375
+    },
+    "flow": {
+      "epoch": 73,
+      "trained_this_round": true,
+      "training_loss": 0.0817225163821602,
+      "epoch_training_seconds": 20.837955877999775,
+      "cumulative_training_seconds": 1597.3994400651718,
+      "validation_mean_km": 239.55086016982315,
+      "validation_median_km": 123.83511352539062,
+      "validation_p90_km": 653.1600341796875,
+      "validation_energy_score_km": 175.59874122257364
+    }
+  },
+  {
+    "round": 74,
+    "validation_seconds": 5.140666544000851,
+    "coordinate": {
+      "epoch": 74,
+      "trained_this_round": true,
+      "training_loss": 0.0001249647026516574,
+      "epoch_training_seconds": 21.639090099022724,
+      "cumulative_training_seconds": 1617.5464067870344,
+      "validation_mean_km": 203.41313887324432,
+      "validation_median_km": 113.59861755371094,
+      "validation_p90_km": 522.9154663085938
+    },
+    "flow": {
+      "epoch": 74,
+      "trained_this_round": true,
+      "training_loss": 0.07654623569881192,
+      "epoch_training_seconds": 21.9362085830071,
+      "cumulative_training_seconds": 1619.335648648179,
+      "validation_mean_km": 218.2821397036655,
+      "validation_median_km": 113.83953857421875,
+      "validation_p90_km": 551.6109619140625,
+      "validation_energy_score_km": 171.86896440802778
+    }
+  },
+  {
+    "round": 75,
+    "validation_seconds": 4.890186291013379,
+    "coordinate": {
+      "epoch": 75,
+      "trained_this_round": true,
+      "training_loss": 0.0001066632003529616,
+      "epoch_training_seconds": 21.524893948982935,
+      "cumulative_training_seconds": 1639.0713007360173,
+      "validation_mean_km": 198.11797946705153,
+      "validation_median_km": 118.64241027832031,
+      "validation_p90_km": 505.6156921386719
+    },
+    "flow": {
+      "epoch": 75,
+      "trained_this_round": true,
+      "training_loss": 0.08517984153979133,
+      "epoch_training_seconds": 20.729029103007633,
+      "cumulative_training_seconds": 1640.0646777511865,
+      "validation_mean_km": 229.73120367608846,
+      "validation_median_km": 127.53877258300781,
+      "validation_p90_km": 603.8916015625,
+      "validation_energy_score_km": 180.30958261860863
+    }
+  },
+  {
+    "round": 76,
+    "validation_seconds": 4.84671024500858,
+    "coordinate": {
+      "epoch": 76,
+      "trained_this_round": true,
+      "training_loss": 9.485387835910726e-05,
+      "epoch_training_seconds": 21.476953854988096,
+      "cumulative_training_seconds": 1660.5482545910054,
+      "validation_mean_km": 195.81444203321666,
+      "validation_median_km": 114.89922332763672,
+      "validation_p90_km": 508.98553466796875
+    },
+    "flow": {
+      "epoch": 76,
+      "trained_this_round": true,
+      "training_loss": 0.07872677358632534,
+      "epoch_training_seconds": 21.19587751099607,
+      "cumulative_training_seconds": 1661.2605552621826,
+      "validation_mean_km": 224.77394630597985,
+      "validation_median_km": 124.04522705078125,
+      "validation_p90_km": 606.403076171875,
+      "validation_energy_score_km": 180.9977688221964
+    }
+  },
+  {
+    "round": 77,
+    "validation_seconds": 5.071490906004328,
+    "coordinate": {
+      "epoch": 77,
+      "trained_this_round": true,
+      "training_loss": 9.031756968436074e-05,
+      "epoch_training_seconds": 21.69747683199239,
+      "cumulative_training_seconds": 1682.2457314229978,
+      "validation_mean_km": 206.65963187043127,
+      "validation_median_km": 123.6266860961914,
+      "validation_p90_km": 528.145751953125
+    },
+    "flow": {
+      "epoch": 77,
+      "trained_this_round": true,
+      "training_loss": 0.07608685300762492,
+      "epoch_training_seconds": 21.55424697001581,
+      "cumulative_training_seconds": 1682.8148022321984,
+      "validation_mean_km": 253.3619920847345,
+      "validation_median_km": 123.87933349609375,
+      "validation_p90_km": 736.9407348632812,
+      "validation_energy_score_km": 203.98410715500333
+    }
+  },
+  {
+    "round": 78,
+    "validation_seconds": 5.0257773810008075,
+    "coordinate": {
+      "epoch": 78,
+      "trained_this_round": true,
+      "training_loss": 8.010733070556056e-05,
+      "epoch_training_seconds": 21.57786912599113,
+      "cumulative_training_seconds": 1703.823600548989,
+      "validation_mean_km": 202.56200902085556,
+      "validation_median_km": 131.27992248535156,
+      "validation_p90_km": 472.6403503417969
+    },
+    "flow": {
+      "epoch": 78,
+      "trained_this_round": true,
+      "training_loss": 0.07826442438918112,
+      "epoch_training_seconds": 22.10559464999824,
+      "cumulative_training_seconds": 1704.9203968821967,
+      "validation_mean_km": 210.9303128937562,
+      "validation_median_km": 104.40106201171875,
+      "validation_p90_km": 582.4682006835938,
+      "validation_energy_score_km": 173.04783357908306
+    }
+  },
+  {
+    "round": 79,
+    "validation_seconds": 4.991355284990277,
+    "coordinate": {
+      "epoch": 79,
+      "trained_this_round": true,
+      "training_loss": 8.987378195077449e-05,
+      "epoch_training_seconds": 22.004962091014022,
+      "cumulative_training_seconds": 1725.828562640003,
+      "validation_mean_km": 193.63663491722647,
+      "validation_median_km": 113.3038558959961,
+      "validation_p90_km": 481.4390563964844
+    },
+    "flow": {
+      "epoch": 79,
+      "trained_this_round": true,
+      "training_loss": 0.07538985795381536,
+      "epoch_training_seconds": 21.66419773598318,
+      "cumulative_training_seconds": 1726.5845946181798,
+      "validation_mean_km": 217.8824198224179,
+      "validation_median_km": 102.95980072021484,
+      "validation_p90_km": 604.9468994140625,
+      "validation_energy_score_km": 171.87270537666652
+    }
+  },
+  {
+    "round": 80,
+    "validation_seconds": 4.937130354985129,
+    "coordinate": {
+      "epoch": 80,
+      "trained_this_round": true,
+      "training_loss": 8.099920034742935e-05,
+      "epoch_training_seconds": 21.0377408300119,
+      "cumulative_training_seconds": 1746.8663034700148,
+      "validation_mean_km": 203.68089677349107,
+      "validation_median_km": 104.55899810791016,
+      "validation_p90_km": 550.5260620117188
+    },
+    "flow": {
+      "epoch": 80,
+      "trained_this_round": true,
+      "training_loss": 0.0745032751052981,
+      "epoch_training_seconds": 22.245054405997507,
+      "cumulative_training_seconds": 1748.8296490241773,
+      "validation_mean_km": 256.48777202828796,
+      "validation_median_km": 124.19441223144531,
+      "validation_p90_km": 734.8607177734375,
+      "validation_energy_score_km": 207.9239053595257
+    }
+  },
+  {
+    "round": 81,
+    "validation_seconds": 4.9136355640075635,
+    "coordinate": {
+      "epoch": 81,
+      "trained_this_round": true,
+      "training_loss": 7.447590994962472e-05,
+      "epoch_training_seconds": 21.60589569300646,
+      "cumulative_training_seconds": 1768.4721991630213,
+      "validation_mean_km": 206.85389369958054,
+      "validation_median_km": 132.23448181152344,
+      "validation_p90_km": 522.0623779296875
+    },
+    "flow": {
+      "epoch": 81,
+      "trained_this_round": true,
+      "training_loss": 0.07463719870485187,
+      "epoch_training_seconds": 21.566493062011432,
+      "cumulative_training_seconds": 1770.3961420861888,
+      "validation_mean_km": 243.76450269009484,
+      "validation_median_km": 114.33808135986328,
+      "validation_p90_km": 705.431396484375,
+      "validation_energy_score_km": 199.1430982135799
+    }
+  },
+  {
+    "round": 82,
+    "validation_seconds": 4.935583279002458,
+    "coordinate": {
+      "epoch": 82,
+      "trained_this_round": true,
+      "training_loss": 8.001462774849684e-05,
+      "epoch_training_seconds": 21.79147871999885,
+      "cumulative_training_seconds": 1790.2636778830201,
+      "validation_mean_km": 230.8709332374195,
+      "validation_median_km": 123.66461181640625,
+      "validation_p90_km": 611.004638671875
+    },
+    "flow": {
+      "epoch": 82,
+      "trained_this_round": true,
+      "training_loss": 0.07269306387752295,
+      "epoch_training_seconds": 21.49215137999272,
+      "cumulative_training_seconds": 1791.8882934661815,
+      "validation_mean_km": 251.19997310747544,
+      "validation_median_km": 138.3245086669922,
+      "validation_p90_km": 691.29931640625,
+      "validation_energy_score_km": 200.61499268293926
+    }
+  },
+  {
+    "round": 83,
+    "validation_seconds": 4.916914073983207,
+    "coordinate": {
+      "epoch": 83,
+      "trained_this_round": true,
+      "training_loss": 0.00010074390098174062,
+      "epoch_training_seconds": 21.226118837017566,
+      "cumulative_training_seconds": 1811.4897967200377,
+      "validation_mean_km": 214.62582721412863,
+      "validation_median_km": 108.59532165527344,
+      "validation_p90_km": 585.5509033203125
+    },
+    "flow": {
+      "epoch": 83,
+      "trained_this_round": true,
+      "training_loss": 0.06534581736229253,
+      "epoch_training_seconds": 20.798094741010573,
+      "cumulative_training_seconds": 1812.686388207192,
+      "validation_mean_km": 208.48922780913128,
+      "validation_median_km": 104.9070053100586,
+      "validation_p90_km": 561.4662475585938,
+      "validation_energy_score_km": 167.67804194260518
+    }
+  },
+  {
+    "round": 84,
+    "validation_seconds": 4.9035813419905026,
+    "coordinate": {
+      "epoch": 84,
+      "trained_this_round": true,
+      "training_loss": 8.797311490195214e-05,
+      "epoch_training_seconds": 21.654975728015415,
+      "cumulative_training_seconds": 1833.1447724480531,
+      "validation_mean_km": 225.0034063535847,
+      "validation_median_km": 109.42888641357422,
+      "validation_p90_km": 617.4603271484375
+    },
+    "flow": {
+      "epoch": 84,
+      "trained_this_round": true,
+      "training_loss": 0.06547022071894276,
+      "epoch_training_seconds": 21.219095645996276,
+      "cumulative_training_seconds": 1833.9054838531883,
+      "validation_mean_km": 270.39183773656185,
+      "validation_median_km": 125.15209197998047,
+      "validation_p90_km": 833.7656860351562,
+      "validation_energy_score_km": 218.21152269703845
+    }
+  },
+  {
+    "round": 85,
+    "validation_seconds": 4.854859394981759,
+    "coordinate": {
+      "epoch": 85,
+      "trained_this_round": true,
+      "training_loss": 9.696439611017708e-05,
+      "epoch_training_seconds": 20.911549901997205,
+      "cumulative_training_seconds": 1854.0563223500503,
+      "validation_mean_km": 208.98247054430658,
+      "validation_median_km": 116.29661560058594,
+      "validation_p90_km": 565.7772827148438
+    },
+    "flow": {
+      "epoch": 85,
+      "trained_this_round": true,
+      "training_loss": 0.06719653420328524,
+      "epoch_training_seconds": 21.271757381007774,
+      "cumulative_training_seconds": 1855.1772412341961,
+      "validation_mean_km": 224.15510521314238,
+      "validation_median_km": 119.94412994384766,
+      "validation_p90_km": 616.896728515625,
+      "validation_energy_score_km": 180.30216291239933
+    }
+  },
+  {
+    "round": 86,
+    "validation_seconds": 4.991491820983356,
+    "coordinate": {
+      "epoch": 86,
+      "trained_this_round": true,
+      "training_loss": 0.00010245181235783337,
+      "epoch_training_seconds": 21.639292456005933,
+      "cumulative_training_seconds": 1875.6956148060563,
+      "validation_mean_km": 201.24055918846577,
+      "validation_median_km": 124.76065063476562,
+      "validation_p90_km": 477.0314025878906
+    },
+    "flow": {
+      "epoch": 86,
+      "trained_this_round": true,
+      "training_loss": 0.06797555204804272,
+      "epoch_training_seconds": 22.01517341498402,
+      "cumulative_training_seconds": 1877.1924146491801,
+      "validation_mean_km": 256.0320935762174,
+      "validation_median_km": 131.96810913085938,
+      "validation_p90_km": 702.4148559570312,
+      "validation_energy_score_km": 211.04808803008405
+    }
+  },
+  {
+    "round": 87,
+    "validation_seconds": 4.983148517989321,
+    "coordinate": {
+      "epoch": 87,
+      "trained_this_round": true,
+      "training_loss": 0.00019833705073616563,
+      "epoch_training_seconds": 21.260856872977456,
+      "cumulative_training_seconds": 1896.9564716790337,
+      "validation_mean_km": 272.15536001004125,
+      "validation_median_km": 166.91802978515625,
+      "validation_p90_km": 694.7513427734375
+    },
+    "flow": {
+      "epoch": 87,
+      "trained_this_round": true,
+      "training_loss": 0.07095540005380131,
+      "epoch_training_seconds": 20.95589898401522,
+      "cumulative_training_seconds": 1898.1483136331954,
+      "validation_mean_km": 232.45001285927248,
+      "validation_median_km": 109.1429672241211,
+      "validation_p90_km": 690.3790893554688,
+      "validation_energy_score_km": 183.8232196452143
+    }
+  },
+  {
+    "round": 88,
+    "validation_seconds": 4.976670032978291,
+    "coordinate": {
+      "epoch": 88,
+      "trained_this_round": true,
+      "training_loss": 0.00037258042105580525,
+      "epoch_training_seconds": 21.243141212005867,
+      "cumulative_training_seconds": 1918.1996128910396,
+      "validation_mean_km": 229.6348547908207,
+      "validation_median_km": 147.90306091308594,
+      "validation_p90_km": 529.43212890625
+    },
+    "flow": {
+      "epoch": 88,
+      "trained_this_round": true,
+      "training_loss": 0.06606604852907802,
+      "epoch_training_seconds": 21.07755716200336,
+      "cumulative_training_seconds": 1919.2258707951987,
+      "validation_mean_km": 241.39814025968383,
+      "validation_median_km": 126.9259262084961,
+      "validation_p90_km": 623.2507934570312,
+      "validation_energy_score_km": 193.4606999969046
+    }
+  },
+  {
+    "round": 89,
+    "validation_seconds": 5.199118404008914,
+    "coordinate": {
+      "epoch": 89,
+      "trained_this_round": true,
+      "training_loss": 0.0003986282130020275,
+      "epoch_training_seconds": 21.41049077900243,
+      "cumulative_training_seconds": 1939.610103670042,
+      "validation_mean_km": 261.42037391771714,
+      "validation_median_km": 155.88523864746094,
+      "validation_p90_km": 647.9742431640625
+    },
+    "flow": {
+      "epoch": 89,
+      "trained_this_round": true,
+      "training_loss": 0.06337138548727649,
+      "epoch_training_seconds": 22.113723653979832,
+      "cumulative_training_seconds": 1941.3395944491785,
+      "validation_mean_km": 205.54930769333305,
+      "validation_median_km": 101.21134948730469,
+      "validation_p90_km": 540.4991455078125,
+      "validation_energy_score_km": 171.20168303788662
+    }
+  },
+  {
+    "round": 90,
+    "validation_seconds": 4.863725334987976,
+    "coordinate": {
+      "epoch": 90,
+      "trained_this_round": true,
+      "training_loss": 0.00024918590764061855,
+      "epoch_training_seconds": 20.27732298799674,
+      "cumulative_training_seconds": 1959.8874266580387,
+      "validation_mean_km": 248.361365156261,
+      "validation_median_km": 141.9862060546875,
+      "validation_p90_km": 622.5054931640625
+    },
+    "flow": {
+      "epoch": 90,
+      "trained_this_round": true,
+      "training_loss": 0.06847617227332037,
+      "epoch_training_seconds": 20.583974016015418,
+      "cumulative_training_seconds": 1961.923568465194,
+      "validation_mean_km": 270.369756842778,
+      "validation_median_km": 141.44332885742188,
+      "validation_p90_km": 752.6298828125,
+      "validation_energy_score_km": 224.22880629489296
+    }
+  },
+  {
+    "round": 91,
+    "validation_seconds": 4.833370664011454,
+    "coordinate": {
+      "epoch": 91,
+      "trained_this_round": true,
+      "training_loss": 0.00013838068558882238,
+      "epoch_training_seconds": 20.99190151502262,
+      "cumulative_training_seconds": 1980.8793281730614,
+      "validation_mean_km": 202.78697119997622,
+      "validation_median_km": 100.61782836914062,
+      "validation_p90_km": 522.0827026367188
+    },
+    "flow": {
+      "epoch": 91,
+      "trained_this_round": true,
+      "training_loss": 0.06264398723779602,
+      "epoch_training_seconds": 20.636617895012023,
+      "cumulative_training_seconds": 1982.560186360206,
+      "validation_mean_km": 244.70718519693108,
+      "validation_median_km": 109.786376953125,
+      "validation_p90_km": 770.2156982421875,
+      "validation_energy_score_km": 198.46222048220426
+    }
+  },
+  {
+    "round": 92,
+    "validation_seconds": 4.839440983021632,
+    "coordinate": {
+      "epoch": 92,
+      "trained_this_round": true,
+      "training_loss": 9.547723781676188e-05,
+      "epoch_training_seconds": 20.66824429400731,
+      "cumulative_training_seconds": 2001.5475724670687,
+      "validation_mean_km": 207.79476093591214,
+      "validation_median_km": 95.62619018554688,
+      "validation_p90_km": 560.5148315429688
+    },
+    "flow": {
+      "epoch": 92,
+      "trained_this_round": true,
+      "training_loss": 0.07701619209432675,
+      "epoch_training_seconds": 20.781859908020124,
+      "cumulative_training_seconds": 2003.342046268226,
+      "validation_mean_km": 220.47712763550626,
+      "validation_median_km": 122.19068145751953,
+      "validation_p90_km": 584.1505126953125,
+      "validation_energy_score_km": 170.5269935911253
+    }
+  },
+  {
+    "round": 93,
+    "validation_seconds": 4.894560251006624,
+    "coordinate": {
+      "epoch": 93,
+      "trained_this_round": true,
+      "training_loss": 7.192562152813007e-05,
+      "epoch_training_seconds": 20.91891617901274,
+      "cumulative_training_seconds": 2022.4664886460814,
+      "validation_mean_km": 188.85959258996104,
+      "validation_median_km": 92.01821899414062,
+      "validation_p90_km": 505.0115661621094
+    },
+    "flow": {
+      "epoch": 93,
+      "trained_this_round": true,
+      "training_loss": 0.07542906226723958,
+      "epoch_training_seconds": 20.664242670987733,
+      "cumulative_training_seconds": 2024.0062889392138,
+      "validation_mean_km": 237.27542041395566,
+      "validation_median_km": 105.1429443359375,
+      "validation_p90_km": 708.0790405273438,
+      "validation_energy_score_km": 183.50566313577735
+    }
+  },
+  {
+    "round": 94,
+    "validation_seconds": 5.0152605859912,
+    "coordinate": {
+      "epoch": 94,
+      "trained_this_round": true,
+      "training_loss": 5.957960512278053e-05,
+      "epoch_training_seconds": 21.057171166990884,
+      "cumulative_training_seconds": 2043.5236598130723,
+      "validation_mean_km": 184.3291803074647,
+      "validation_median_km": 86.72595977783203,
+      "validation_p90_km": 527.8462524414062
+    },
+    "flow": {
+      "epoch": 94,
+      "trained_this_round": true,
+      "training_loss": 0.06962537104925949,
+      "epoch_training_seconds": 20.470045534020755,
+      "cumulative_training_seconds": 2044.4763344732346,
+      "validation_mean_km": 206.16522953793987,
+      "validation_median_km": 96.15867614746094,
+      "validation_p90_km": 570.699951171875,
+      "validation_energy_score_km": 163.4266515471024
+    }
+  },
+  {
+    "round": 95,
+    "validation_seconds": 4.878300024021883,
+    "coordinate": {
+      "epoch": 95,
+      "trained_this_round": true,
+      "training_loss": 4.750248998212892e-05,
+      "epoch_training_seconds": 22.0962544149952,
+      "cumulative_training_seconds": 2065.6199142280675,
+      "validation_mean_km": 197.67814900291322,
+      "validation_median_km": 92.42317199707031,
+      "validation_p90_km": 543.8900756835938
+    },
+    "flow": {
+      "epoch": 95,
+      "trained_this_round": true,
+      "training_loss": 0.07127154112926551,
+      "epoch_training_seconds": 20.445971741020912,
+      "cumulative_training_seconds": 2064.9223062142555,
+      "validation_mean_km": 229.82113321531284,
+      "validation_median_km": 120.33306884765625,
+      "validation_p90_km": 668.6436767578125,
+      "validation_energy_score_km": 189.05202090603808
+    }
+  },
+  {
+    "round": 96,
+    "validation_seconds": 4.850223808025476,
+    "coordinate": {
+      "epoch": 96,
+      "trained_this_round": true,
+      "training_loss": 5.1502853900770916e-05,
+      "epoch_training_seconds": 21.537291462009307,
+      "cumulative_training_seconds": 2087.157205690077,
+      "validation_mean_km": 190.35990575685653,
+      "validation_median_km": 88.23876190185547,
+      "validation_p90_km": 534.0594482421875
+    },
+    "flow": {
+      "epoch": 96,
+      "trained_this_round": true,
+      "training_loss": 0.06592021654585983,
+      "epoch_training_seconds": 20.575868572981562,
+      "cumulative_training_seconds": 2085.498174787237,
+      "validation_mean_km": 242.21358539774434,
+      "validation_median_km": 118.2090072631836,
+      "validation_p90_km": 688.244140625,
+      "validation_energy_score_km": 193.14640137914662
+    }
+  },
+  {
+    "round": 97,
+    "validation_seconds": 4.861275602015667,
+    "coordinate": {
+      "epoch": 97,
+      "trained_this_round": true,
+      "training_loss": 4.861893429076655e-05,
+      "epoch_training_seconds": 21.007724034017883,
+      "cumulative_training_seconds": 2108.1649297240947,
+      "validation_mean_km": 188.51940881578545,
+      "validation_median_km": 91.000732421875,
+      "validation_p90_km": 504.1347961425781
+    },
+    "flow": {
+      "epoch": 97,
+      "trained_this_round": true,
+      "training_loss": 0.0693946007814867,
+      "epoch_training_seconds": 21.545742426998913,
+      "cumulative_training_seconds": 2107.043917214236,
+      "validation_mean_km": 229.40613750025665,
+      "validation_median_km": 106.85940551757812,
+      "validation_p90_km": 650.062744140625,
+      "validation_energy_score_km": 184.98938267181884
+    }
+  },
+  {
+    "round": 98,
+    "validation_seconds": 4.8790001689922065,
+    "coordinate": {
+      "epoch": 98,
+      "trained_this_round": true,
+      "training_loss": 4.7081541868904034e-05,
+      "epoch_training_seconds": 21.732500940997852,
+      "cumulative_training_seconds": 2129.8974306650925,
+      "validation_mean_km": 187.4327792732612,
+      "validation_median_km": 84.0152816772461,
+      "validation_p90_km": 533.3811645507812
+    },
+    "flow": {
+      "epoch": 98,
+      "trained_this_round": true,
+      "training_loss": 0.07102019179075121,
+      "epoch_training_seconds": 21.637452777998988,
+      "cumulative_training_seconds": 2128.681369992235,
+      "validation_mean_km": 224.06334050951068,
+      "validation_median_km": 101.16741943359375,
+      "validation_p90_km": 648.371337890625,
+      "validation_energy_score_km": 179.99765271616747
+    }
+  },
+  {
+    "round": 99,
+    "validation_seconds": 4.828019170992775,
+    "coordinate": {
+      "epoch": 99,
+      "trained_this_round": true,
+      "training_loss": 4.2820090880029136e-05,
+      "epoch_training_seconds": 21.047170271980576,
+      "cumulative_training_seconds": 2150.944600937073,
+      "validation_mean_km": 193.34495362318899,
+      "validation_median_km": 87.00814819335938,
+      "validation_p90_km": 533.1502685546875
+    },
+    "flow": {
+      "epoch": 99,
+      "trained_this_round": true,
+      "training_loss": 0.06532404159417889,
+      "epoch_training_seconds": 20.71995792601956,
+      "cumulative_training_seconds": 2149.4013279182545,
+      "validation_mean_km": 198.47174259890681,
+      "validation_median_km": 82.73133850097656,
+      "validation_p90_km": 531.364501953125,
+      "validation_energy_score_km": 162.82160144321432
+    }
+  },
+  {
+    "round": 100,
+    "validation_seconds": 4.924031486996682,
+    "coordinate": {
+      "epoch": 100,
+      "trained_this_round": true,
+      "training_loss": 3.5095060031464156e-05,
+      "epoch_training_seconds": 22.046947019000072,
+      "cumulative_training_seconds": 2172.991547956073,
+      "validation_mean_km": 194.25410854652762,
+      "validation_median_km": 92.20552825927734,
+      "validation_p90_km": 523.8202514648438
+    },
+    "flow": {
+      "epoch": 100,
+      "trained_this_round": true,
+      "training_loss": 0.06685842654437987,
+      "epoch_training_seconds": 21.196502439008327,
+      "cumulative_training_seconds": 2170.597830357263,
+      "validation_mean_km": 228.08937684226638,
+      "validation_median_km": 102.97510528564453,
+      "validation_p90_km": 715.6138916015625,
+      "validation_energy_score_km": 181.04613465029806
+    }
+  }
+]

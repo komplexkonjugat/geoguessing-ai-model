@@ -3,20 +3,29 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 
 from .model import MODEL_IMAGE_SIZE, letterbox, letterbox_content_box, load_checkpoint
 
 
+def _viridis_overlay(mask: Image.Image) -> Image.Image:
+    """Map activation to Viridis hue with constant opacity across the image."""
+    import numpy as np
+    from matplotlib import colormaps
+
+    values = np.asarray(mask, dtype=np.float32) / 255.0
+    rgba = (colormaps["viridis"](values) * 255).astype("uint8")
+    rgba[..., 3] = round(0.55 * 255)
+    return Image.fromarray(rgba, mode="RGBA")
+
+
 def overlay_heatmap(image: Image.Image, heatmap) -> Image.Image:
-    """Blend a normalised 2D heatmap over the model's 224px input image."""
+    """Blend a Viridis-normalized 2D heatmap over the model input image."""
     import numpy as np
 
     values = (heatmap * 255).clip(0, 255).astype("uint8")
     mask = Image.fromarray(values, mode="L").resize(image.size, Image.Resampling.BILINEAR)
-    colour = ImageOps.colorize(mask, black="#123a78", white="#f22f00").convert("RGBA")
-    colour.putalpha(mask.point(lambda value: int(value * 0.62)))
-    return Image.alpha_composite(image.convert("RGBA"), colour).convert("RGB")
+    return Image.alpha_composite(image.convert("RGBA"), _viridis_overlay(mask)).convert("RGB")
 
 
 def overlay_heatmap_on_source(source: Image.Image, heatmap) -> Image.Image:
@@ -27,9 +36,7 @@ def overlay_heatmap_on_source(source: Image.Image, heatmap) -> Image.Image:
 
     mask = Image.fromarray((heatmap * 255).clip(0, 255).astype("uint8"), mode="L")
     mask = mask.crop((left, top, right, bottom)).resize(result.size, Image.Resampling.BILINEAR)
-    colour = ImageOps.colorize(mask, black="#123a78", white="#f22f00").convert("RGBA")
-    colour.putalpha(mask.point(lambda value: int(value * 0.62)))
-    return Image.alpha_composite(result.convert("RGBA"), colour).convert("RGB")
+    return Image.alpha_composite(result.convert("RGBA"), _viridis_overlay(mask)).convert("RGB")
 
 
 def tensor_from_model_view(image: Image.Image, transform):
