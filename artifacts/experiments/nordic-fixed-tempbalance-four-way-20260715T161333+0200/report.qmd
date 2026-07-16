@@ -1,0 +1,825 @@
+---
+title: "Fixed-LR TempBalance Layer Allocation on a 37-Region Nordic Benchmark"
+author: "komplexkonjugat"
+date: "16 July 2026"
+date-format: "D MMMM YYYY"
+lang: en
+keywords:
+  - visual geolocation
+  - TempBalance
+  - spherical flow matching
+  - layer-wise learning rates
+abstract: |
+  This evaluation isolates TempBalance layer-wise learning-rate allocation from global scheduling for deterministic coordinate regression and conditional spherical flow matching. Exact fixed-AdamW baselines and fixed-component-rate TempBalance treatments were trained in rotating order on an immutable snapshot of 23,744 Nordic street images from 37 regions. Training was manually stopped after 201 epochs, and independently mean-selected checkpoints were terminally evaluated on 2,258 spatially held-out images. Coordinate TempBalance improved holdout mean by 2.1 km and median by 13.8 km, while p90 worsened by 2.1 km. Only the image-level median interval excluded zero; spatial-cell and author-clustered intervals crossed zero. Flow TempBalance changed mean, median, and p90 by +1.4, +0.8, and +11.1 km; every paired interval crossed zero, and energy score worsened by 6.6 km. A post hoc attribution and masking audit found no systematic shift away from lower-frame cues. Fixed-LR TempBalance therefore suggests, but does not establish, a coordinate central-accuracy benefit and provides no evidence of a flow benefit.
+format:
+  pdf:
+    documentclass: article
+    pdf-engine: pdflatex
+    toc: false
+    number-sections: true
+    number-depth: 3
+    papersize: letter
+    geometry:
+      - margin=1in
+    fontsize: 10pt
+    colorlinks: false
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    fig-pos: H
+    tbl-pos: htbp
+    fig-format: pdf
+    keep-tex: true
+indent: true
+jupyter: python3
+execute:
+  echo: false
+  warning: false
+  error: true
+  cache: false
+header-includes:
+  - |
+    \usepackage{needspace}
+    \usepackage{etoolbox}
+    \usepackage{float}
+    \pretocmd{\section}{\Needspace{7\baselineskip}}{}{}
+    \pretocmd{\subsection}{\Needspace{5\baselineskip}}{}{}
+    \widowpenalty=10000
+    \clubpenalty=10000
+    \displaywidowpenalty=10000
+    \raggedbottom
+---
+
+```{python}
+#| label: setup
+#| include: false
+
+from pathlib import Path
+import json
+
+import matplotlib.pyplot as plt
+import numpy as np
+from PIL import Image
+
+ROOT = Path.cwd()
+if not (ROOT / "history.json").exists():
+    ROOT = Path(
+        "artifacts/experiments/nordic-fixed-tempbalance-four-way-20260715T161333+0200"
+    ).resolve()
+
+history = json.loads((ROOT / "history.json").read_text())
+holdout = json.loads((ROOT / "holdout-report.json").read_text())
+robustness = json.loads((ROOT / "robustness-dashboard-data.json").read_text())
+attribution_audit = json.loads((ROOT / "attribution-robustness-audit.json").read_text())
+metadata = json.loads((ROOT / "snapshot/metadata.json").read_text())
+baseline_attribution = json.loads(
+    (ROOT / "paired-gradcam-baseline-contact-sheet.json").read_text()
+)
+scheduled_attribution = json.loads(
+    (ROOT / "paired-gradcam-scheduled-contact-sheet.json").read_text()
+)
+if [row["image_id"] for row in baseline_attribution] != [
+    row["image_id"] for row in scheduled_attribution
+]:
+    raise ValueError("baseline and TempBalance attribution sheets use different images")
+
+CASES = (
+    ("baseline_coordinate", "Coordinate baseline", "#6f5fd4"),
+    ("scheduled_coordinate", "Coordinate TempBalance", "#408ce8"),
+    ("baseline_flow", "Flow baseline", "#19bdb6"),
+    ("scheduled_flow", "Flow TempBalance", "#34ce81"),
+)
+METRICS = (
+    ("validation_mean_km", "Mean error (km)"),
+    ("validation_median_km", "Median error (km)"),
+    ("validation_p90_km", "P90 error (km)"),
+)
+GRID = "#d8d8d8"
+
+plt.rcParams.update({
+    "font.family": "serif",
+    "font.size": 8.5,
+    "axes.labelsize": 8.5,
+    "axes.titlesize": 9,
+    "axes.titleweight": "bold",
+    "legend.fontsize": 8,
+    "xtick.labelsize": 7.5,
+    "ytick.labelsize": 7.5,
+    "figure.facecolor": "white",
+    "axes.facecolor": "white",
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "axes.axisbelow": True,
+    "grid.color": GRID,
+    "grid.linewidth": 0.5,
+    "grid.alpha": 0.7,
+    "lines.linewidth": 1.25,
+    "savefig.bbox": "tight",
+})
+
+
+def panel_label(axis, label):
+    axis.text(
+        -0.12,
+        1.04,
+        label,
+        transform=axis.transAxes,
+        fontsize=9,
+        fontweight="bold",
+        va="bottom",
+    )
+
+
+def pareto_frontier(points):
+    points = np.asarray(points, dtype=float)
+    keep = []
+    for index, point in enumerate(points):
+        dominated = np.any(
+            np.all(points <= point, axis=1)
+            & np.any(points < point, axis=1)
+            & (np.arange(len(points)) != index)
+        )
+        if not dominated:
+            keep.append(point)
+    return np.asarray(sorted(keep, key=lambda item: item[0]))
+
+
+best_indices = {
+    case: int(np.argmin([row[case]["validation_mean_km"] for row in history]))
+    for case, _, _ in CASES
+}
+```
+
+# Introduction
+
+Visual geolocation is both a point-estimation problem and a tail-risk problem. Similar roads, architecture, weather, and vegetation recur across large geographic areas, so an optimizer can improve typical predictions while degrading rare failures. This experiment tests whether TempBalance layer-wise learning-rate allocation improves deterministic coordinate regression and conditional spherical flow matching when all global component rates are held fixed.
+
+The preceding 26-region experiment bundled TempBalance with global plateau reductions and changed the flow encoder scale. That design could not attribute effects to layer allocation. The present ablation preserves the exact baseline component rates and changes only relative rates among eligible layers.
+
+The comparison asks:
+
+1. Does fixed-LR TempBalance improve mean, median, or p90 error within either architecture?
+2. Does it alter extreme validation-tail behavior or flow distributional quality?
+3. Do validation effects transfer to an independently evaluated holdout?
+4. Are treatment effects geographically or qualitatively consistent?
+
+# Method
+
+## Models and objectives
+
+All models use ImageNet-pretrained ResNet-18 image encoders. The deterministic model emits a three-dimensional vector normalized onto the sphere and minimizes cosine distance. The flow model learns an image-conditioned tangent velocity field on the sphere, integrates 64 generated samples for 80 exponential-map Euler steps, and uses their spherical medoid as its point prediction. Flow distributional quality is measured by the spherical energy score.
+
+## Fixed component rates and TempBalance
+
+The coordinate baseline uses AdamW at a fixed learning rate of $3\times10^{-4}$. The flow baseline uses $10^{-5}$ for the encoder and $3\times10^{-4}$ for the flow network, with weight decay $10^{-4}$, AMP, and gradient clipping at norm 1.0.
+
+The treatment arms retain those exact component base rates. TempBalance estimates layer spectral exponents and maps eligible layers into $[0.5,1.5]$ times their component base. Layers with fewer than 50 eigenvalues retain their ordinary component rate. No warmup, cosine decay, plateau reduction, or other global schedule is present.
+
+This is therefore a controlled layer-allocation ablation. The baseline and treatment differ in relative per-layer rates, not architecture, objective, global rate schedule, or flow encoder/head scale.
+
+# Experimental Protocol
+
+## Data snapshot
+
+The immutable snapshot contains 23,744 curated Mapillary images from 37 regions in Denmark, Finland, Norway, and Sweden. Spatial cells of 0.05 degrees are assigned wholly to one split.
+
+| Split | Images | Share |
+|---|---:|---:|
+| Training | 18,875 | 79.5% |
+| Validation | 2,611 | 11.0% |
+| Holdout | 2,258 | 9.5% |
+| **Total** | **23,744** | **100.0%** |
+
+: Dataset partition. {#tbl-splits}
+
+The source collection contained 54,416 downloaded rows before within-sequence 75-metre thinning, perceptual deduplication, and country caps. The frozen spatial manifest has SHA-256 digest `322b27663e45abb2219e821673c6ce2d7b8bc87b133252bb3eade34913e68ac8`.
+
+The split is spatial-cell disjoint but not capture disjoint. Of 2,258 holdout images, 456 (20.2%) have a sequence represented in training and 2,197 (97.3%) have an author represented in training. This permits contributor, camera, vehicle, season, and acquisition-style cues to transfer across partitions even when the exact spatial cells do not.
+
+## Training, stopping, and terminal evaluation
+
+Each round trained all four arms for one epoch in rotating order. Training timing includes data loading, augmentation, transfer, forward and backward passes, and optimizer updates; validation, plotting, serialization, and holdout evaluation are excluded. Checkpoints were selected independently by validation mean error.
+
+Convergence required at least 30 epochs, 15 epochs without a 0.5% relative mean improvement, normalized absolute 10-epoch slopes at most 0.0025 for mean, median, and p90, and three consecutive stable evaluations. The maximum was initially 200 and was extended to 250 after a late flow-treatment improvement. Training was manually stopped after round 201. Every arm had exhausted patience, but none met slope convergence or the revised cap. Holdout was then evaluated once in explicit evaluate-only mode.
+
+| Model | Best epoch | Validation mean | Training time |
+|---|---:|---:|---:|
+| Coordinate baseline | 92 | 186.6 km | 171.69 min |
+| Coordinate TempBalance | 154 | **181.5 km** | 174.32 min |
+| Flow baseline | 167 | 206.2 km | 171.82 min |
+| Flow TempBalance | 176 | **203.1 km** | 174.65 min |
+
+: Validation checkpoint selection and measured training time. {#tbl-checkpoints}
+
+```{=latex}
+\clearpage
+```
+
+# Results
+
+## Validation trajectories
+
+```{python}
+#| label: fig-training
+#| fig-cap: "Validation mean, median, and p90 error by epoch and measured training time. Stars mark each arm's mean-selected checkpoint."
+#| fig-alt: "Six-panel line chart showing four model trajectories for three validation metrics."
+#| fig-width: 7.1
+#| fig-height: 5.2
+#| fig-align: center
+
+figure, axes = plt.subplots(3, 2, figsize=(7.1, 5.2), sharex="col")
+for row_index, (metric, label) in enumerate(METRICS):
+    for column_index, mode in enumerate(("epoch", "time")):
+        axis = axes[row_index, column_index]
+        for case, display, color in CASES:
+            x = np.asarray([
+                row[case]["epoch"]
+                if mode == "epoch"
+                else row[case]["cumulative_training_seconds"] / 60
+                for row in history
+            ])
+            y = np.asarray([row[case][metric] for row in history])
+            axis.plot(x, y, color=color, label=display)
+            best = best_indices[case]
+            axis.scatter(
+                x[best], y[best], color=color, marker="*", s=36,
+                edgecolor="white", linewidth=0.4, zorder=4,
+            )
+        axis.set_ylabel(label)
+        if row_index == 0:
+            axis.set_title("By epoch" if mode == "epoch" else "By training time")
+        if row_index == 2:
+            axis.set_xlabel("Epoch" if mode == "epoch" else "Training time (min)")
+        panel_label(axis, chr(ord("a") + row_index * 2 + column_index))
+handles, labels = axes[0, 0].get_legend_handles_labels()
+figure.legend(handles, labels, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.01))
+figure.tight_layout(rect=(0, 0, 1, 0.94))
+plt.show()
+```
+
+Coordinate mean error reached its selected minima earlier than flow, while median errors continued declining after the mean-selected epochs. Flow trajectories show a broad downward trend even when record minima are ignored: median validation errors fell throughout successive 50-epoch blocks. The absolute 10-epoch slope rule nevertheless oscillated because it discarded direction and amplified short-window variation.
+
+## Layer-rate paths
+
+```{python}
+#| label: fig-learning-rates
+#| fig-cap: 'Fixed component bases and TempBalance layer-rate envelopes. Coordinate layers vary around $3\times10^{-4}$; flow encoder and head layers vary around separate $10^{-5}$ and $3\times10^{-4}$ bases.'
+#| fig-alt: "Two-panel plot of coordinate and flow TempBalance learning-rate envelopes."
+#| fig-width: 7
+#| fig-height: 2.7
+#| fig-align: center
+
+figure, axes = plt.subplots(1, 2, figsize=(7, 2.7))
+
+axis = axes[0]
+epochs = np.asarray([row["scheduled_coordinate"]["epoch"] for row in history])
+coordinate_rates = [
+    list(row["scheduled_coordinate"]["tempbalance"]["layer_learning_rates"].values())
+    for row in history
+]
+axis.fill_between(
+    epochs,
+    [min(values) for values in coordinate_rates],
+    [max(values) for values in coordinate_rates],
+    color="#408ce8",
+    alpha=0.22,
+    label="Layer range",
+)
+axis.axhline(3e-4, color="#204a87", label=r"Fixed base $3\times10^{-4}$")
+axis.set_title("Coordinate TempBalance")
+axis.set_xlabel("Epoch")
+axis.set_ylabel("Learning rate")
+axis.set_yscale("log")
+axis.legend(frameon=False, fontsize=6.5)
+
+axis = axes[1]
+epochs = np.asarray([row["scheduled_flow"]["epoch"] for row in history])
+flow_diagnostics = [
+    row["scheduled_flow"]["tempbalance"]["layer_learning_rates"]
+    for row in history
+]
+encoder_rates = [
+    [value for name, value in values.items() if name.startswith("encoder.")]
+    for values in flow_diagnostics
+]
+head_rates = [
+    [value for name, value in values.items() if not name.startswith("encoder.")]
+    for values in flow_diagnostics
+]
+axis.fill_between(
+    epochs,
+    [min(values) for values in encoder_rates],
+    [max(values) for values in encoder_rates],
+    color="#34ce81",
+    alpha=0.24,
+    label="Encoder layer range",
+)
+axis.fill_between(
+    epochs,
+    [min(values) for values in head_rates],
+    [max(values) for values in head_rates],
+    color="#19bdb6",
+    alpha=0.20,
+    label="Flow-head layer range",
+)
+axis.axhline(1e-5, color="#17804f", linewidth=0.9, label=r"Encoder base $10^{-5}$")
+axis.axhline(3e-4, color="#0d7772", linewidth=0.9, label=r"Head base $3\times10^{-4}$")
+axis.set_title("Flow TempBalance")
+axis.set_xlabel("Epoch")
+axis.set_ylabel("Learning rate")
+axis.set_yscale("log")
+axis.legend(frameon=False, fontsize=6.5)
+
+figure.tight_layout()
+plt.show()
+```
+
+The component bases remain constant for all 201 epochs. TempBalance therefore changes only layer allocation, unlike the earlier plateau experiment. Treatment timing is slightly higher because spectral estimation is included in measured training time.
+
+```{=latex}
+\clearpage
+```
+
+## Validation robustness
+
+```{python}
+#| label: fig-robustness
+#| fig-cap: "Validation robustness analysis. Panels show post-warmup median-p90 frontiers, selected-checkpoint upper-tail errors, large-error failure rates, and treatment-to-baseline error ratios."
+#| fig-alt: "Four-panel robustness figure comparing central and tail validation errors for all four models."
+#| fig-width: 7
+#| fig-height: 4.4
+#| fig-align: center
+#| fig-pos: H
+
+figure, axes = plt.subplots(2, 2, figsize=(7, 4.4))
+post_warmup = [row for row in history if row["round"] >= 10]
+
+axis = axes[0, 0]
+for case, display, color in CASES:
+    points = np.asarray([
+        [row[case]["validation_median_km"], row[case]["validation_p90_km"]]
+        for row in post_warmup
+    ])
+    axis.scatter(points[:, 0], points[:, 1], s=7, color=color, alpha=0.28)
+    frontier = pareto_frontier(points)
+    axis.plot(frontier[:, 0], frontier[:, 1], color=color, marker="o", markersize=2.2, label=display)
+    selected = history[best_indices[case]][case]
+    axis.scatter(
+        selected["validation_median_km"], selected["validation_p90_km"],
+        marker="*", s=45, color=color, edgecolor="black", linewidth=0.35, zorder=5,
+    )
+axis.set_xlabel("Median error (km)")
+axis.set_ylabel("P90 error (km)")
+axis.legend(frameon=False, fontsize=6.2)
+panel_label(axis, "a")
+
+axis = axes[0, 1]
+tail_metrics = (("p90_km", "P90"), ("p95_km", "P95"), ("p99_km", "P99"), ("cvar90_km", "CVaR90"))
+x = np.arange(len(tail_metrics))
+width = 0.19
+for index, (case, display, color) in enumerate(CASES):
+    axis.bar(
+        x + (index - 1.5) * width,
+        [robustness["cases"][case][key] for key, _ in tail_metrics],
+        width, color=color, label=display,
+    )
+axis.set_xticks(x, [label for _, label in tail_metrics])
+axis.set_ylabel("Error (km)")
+axis.legend(frameon=False, fontsize=6.2)
+panel_label(axis, "b")
+
+axis = axes[1, 0]
+thresholds = (250, 500, 1000)
+x = np.arange(len(thresholds))
+for index, (case, display, color) in enumerate(CASES):
+    axis.bar(
+        x + (index - 1.5) * width,
+        [100 * robustness["cases"][case]["failure_rates"][str(value)] for value in thresholds],
+        width, color=color, label=display,
+    )
+axis.set_xticks(x, [f"> {value} km" for value in thresholds])
+axis.set_ylabel("Validation images (%)")
+panel_label(axis, "c")
+
+axis = axes[1, 1]
+ratio_metrics = (
+    ("mean_km", "Mean"), ("median_km", "Median"), ("p90_km", "P90"),
+    ("p95_km", "P95"), ("p99_km", "P99"), ("cvar90_km", "CVaR90"),
+    ("maximum_km", "Maximum"),
+)
+y = np.arange(len(ratio_metrics))
+height = 0.34
+for offset, treatment, baseline, display, color in (
+    (-height / 2, "scheduled_coordinate", "baseline_coordinate", "Coordinate", "#408ce8"),
+    (height / 2, "scheduled_flow", "baseline_flow", "Flow", "#34ce81"),
+):
+    ratios = [
+        robustness["cases"][treatment][key] / robustness["cases"][baseline][key]
+        for key, _ in ratio_metrics
+    ]
+    axis.barh(y + offset, ratios, height, color=color, label=display)
+axis.axvline(1, color="black", linewidth=0.8)
+axis.set_yticks(y, [label for _, label in ratio_metrics])
+axis.invert_yaxis()
+axis.set_xlabel("Treatment / baseline error")
+axis.grid(axis="y", visible=False)
+axis.legend(frameon=False, fontsize=6.5)
+panel_label(axis, "d")
+
+figure.tight_layout()
+plt.show()
+```
+
+| Model | Mean | Median | P90 | P95 | P99 | CVaR90 | Maximum |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Coordinate baseline | 186.6 | 110.9 | **464.9** | **595.0** | **914.1** | **660.9** | **1,301.3** |
+| Coordinate TempBalance | **181.5** | **87.6** | 472.9 | 631.5 | 973.2 | 689.5 | 1,550.9 |
+| Flow baseline | 206.2 | 130.3 | **483.0** | **625.4** | 981.9 | **697.5** | 1,558.1 |
+| Flow TempBalance | **203.1** | **118.3** | 501.5 | 695.6 | **979.7** | 722.5 | **1,550.0** |
+
+: Validation distribution statistics at mean-selected checkpoints. Bold is within-architecture better. {#tbl-validation}
+
+Coordinate TempBalance improves validation mean, median, and failures above 250 and 500 km, but weakens every listed upper-tail statistic and failures above 1,000 km. Flow treatment improves mean and median while worsening p90, p95, CVaR90, all failure rates, and energy score, 168.1 versus 164.5 km.
+
+```{=latex}
+\clearpage
+```
+
+## Terminal holdout
+
+```{python}
+#| label: fig-holdout-effects
+#| fig-cap: "Paired TempBalance-minus-baseline holdout effects with 95% bootstrap intervals. Negative values favor TempBalance."
+#| fig-alt: "Two-panel confidence-interval plot of coordinate and flow treatment effects."
+#| fig-width: 7
+#| fig-height: 2.7
+#| fig-align: center
+
+figure, axes = plt.subplots(1, 2, figsize=(7, 2.7), sharex=True)
+for axis, architecture, title, color in (
+    (axes[0], "coordinate", "Coordinate", "#408ce8"),
+    (axes[1], "flow", "Flow", "#34ce81"),
+):
+    effect = holdout["scheduled_minus_baseline"][architecture]
+    labels = ["Mean", "Median", "P90"]
+    keys = ["mean_km", "median_km", "p90_km"]
+    values = np.asarray([effect[key] for key in keys])
+    intervals = np.asarray([effect[f"{key}_95_ci"] for key in keys])
+    errors = np.vstack((values - intervals[:, 0], intervals[:, 1] - values))
+    y = np.arange(3)
+    axis.axvline(0, color="black", linewidth=0.8)
+    axis.errorbar(values, y, xerr=errors, fmt="o", color=color, capsize=3)
+    axis.set_yticks(y, labels)
+    axis.invert_yaxis()
+    axis.set_title(title)
+    axis.set_xlabel("TempBalance minus baseline (km)")
+figure.tight_layout()
+plt.show()
+```
+
+| Model | Mean | Median | P90 | Energy |
+|---|---:|---:|---:|---:|
+| Coordinate baseline | 220.6 | 146.4 | **537.9** | n/a |
+| Coordinate TempBalance | **218.5** | **132.6** | 540.0 | n/a |
+| Flow baseline | **236.1** | **162.9** | **537.3** | **190.3** |
+| Flow TempBalance | 237.6 | 163.6 | 548.4 | 196.8 |
+
+: Terminal holdout results on 2,258 images. {#tbl-holdout}
+
+Coordinate TempBalance improves median by 13.8 km with an image-level paired 95% interval of $[-23.2,-1.8]$ km. Its 2.1 km mean improvement and 2.1 km p90 regression are inconclusive. The median interval widens across zero when spatial cells or authors, rather than individual images, are resampled. All flow point-effect intervals cross zero; the treatment also worsens energy score by 6.6 km.
+
+## Geographic effects
+
+```{python}
+#| label: fig-countries
+#| fig-cap: "Holdout mean and p90 error by country. Sweden contributes 1,175 of 2,258 images and therefore has the largest aggregate weight."
+#| fig-alt: "Two-panel grouped bar chart of four model errors across four Nordic countries."
+#| fig-width: 7
+#| fig-height: 3.0
+#| fig-align: center
+
+countries = ("DK", "FI", "NO", "SE")
+figure, axes = plt.subplots(1, 2, figsize=(7, 3.0))
+width = 0.19
+for axis, metric, title in ((axes[0], "mean_km", "Mean"), (axes[1], "p90_km", "P90")):
+    x = np.arange(len(countries))
+    for index, (case, display, color) in enumerate(CASES):
+        values = [holdout["per_country"][country][case][metric] for country in countries]
+        axis.bar(x + (index - 1.5) * width, values, width, color=color, label=display)
+    axis.set_xticks(x, countries)
+    axis.set_title(title)
+    axis.set_ylabel("Error (km)")
+handles, labels = axes[0].get_legend_handles_labels()
+figure.legend(handles, labels, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.04))
+figure.tight_layout(rect=(0, 0, 1, 0.9))
+plt.show()
+```
+
+Coordinate treatment improves mean in Denmark, Norway, and Sweden but regresses in Finland. Flow treatment also improves mean in three countries, but its 51.2 km Finnish regression dominates the smaller gains. Flow p90 improves strongly in Denmark and worsens in Finland, Norway, and Sweden. No treatment effect is geographically uniform.
+
+```{=latex}
+\clearpage
+```
+
+# Visual Attribution Examples
+
+The same five holdout images were evaluated by all four selected checkpoints. Flow sampling used per-example seeds 7 through 11. Each row of the unified diagnostic sheet places the deterministic baseline and TempBalance models first, followed by the flow baseline and TempBalance models. Grad-CAM shows positive layer-4 support for model-specific surrogate targets, while flow panels show representative integration paths and sample dispersion. These examples are diagnostic rather than inferential.
+
+```{python}
+#| label: fig-gradcam-four-arm
+#| fig-cap: "Four-model Grad-CAM attribution and prediction maps. Each row contains coordinate baseline, coordinate TempBalance, flow baseline, and flow TempBalance panels. Flow maps include sample-dispersion contours."
+#| fig-alt: "Five rows comparing Grad-CAM attribution and prediction maps for all four models."
+#| fig-width: 7.2
+#| fig-height: 5.2
+#| fig-align: center
+#| fig-pos: H
+
+baseline_sheet = Image.open(ROOT / "paired-gradcam-baseline-contact-sheet.jpg").convert("RGB")
+scheduled_sheet = Image.open(ROOT / "paired-gradcam-scheduled-contact-sheet.jpg").convert("RGB")
+if baseline_sheet.size != scheduled_sheet.size:
+    raise ValueError("baseline and TempBalance attribution sheets have different dimensions")
+
+sheet_margin = 30
+sheet_header = 120
+sheet_gap = 18
+row_gap = 24
+column_width = 1080
+source_panel_size = 420
+source_panel_width = source_panel_size * 3 + 30 * 2 + 18 * 2
+source_panel_height = 142 + source_panel_size + 30
+scale = column_width / source_panel_width
+panel_height = round(source_panel_height * scale)
+image_top = round(142 * scale)
+image_size = round(source_panel_size * scale)
+heatmap_left = round((30 + source_panel_size + 18) * scale)
+map_left = round((30 + 2 * (source_panel_size + 18)) * scale)
+
+figure, axes = plt.subplots(5, 4, figsize=(7.2, 5.2))
+column_titles = (
+    "Coordinate baseline\nattribution | prediction",
+    "Coordinate TempBalance\nattribution | prediction",
+    "Flow baseline\nattribution | prediction",
+    "Flow TempBalance\nattribution | prediction",
+)
+for column, title in enumerate(column_titles):
+    axes[0, column].set_title(title, fontsize=7.2, fontweight="bold")
+
+for row_index, (baseline_record, scheduled_record) in enumerate(
+    zip(baseline_attribution, scheduled_attribution, strict=True)
+):
+    top = sheet_header + row_index * (panel_height + row_gap)
+    panels = []
+    source_panels = (
+        (baseline_sheet, sheet_margin),
+        (scheduled_sheet, sheet_margin),
+        (baseline_sheet, sheet_margin + column_width + sheet_gap),
+        (scheduled_sheet, sheet_margin + column_width + sheet_gap),
+    )
+    for sheet, panel_left in source_panels:
+        heatmap = sheet.crop((
+            panel_left + heatmap_left,
+            top + image_top,
+            panel_left + heatmap_left + image_size,
+            top + image_top + image_size,
+        ))
+        prediction = sheet.crop((
+            panel_left + map_left,
+            top + image_top,
+            panel_left + map_left + image_size,
+            top + image_top + image_size,
+        ))
+        combined = Image.new("RGB", (image_size * 2 + 10, image_size), "white")
+        combined.paste(heatmap, (0, 0))
+        combined.paste(prediction, (image_size + 10, 0))
+        panels.append(combined)
+    for column, image in enumerate(panels):
+        axes[row_index, column].imshow(image)
+        axes[row_index, column].set_xticks([])
+        axes[row_index, column].set_yticks([])
+        for spine in axes[row_index, column].spines.values():
+            spine.set_visible(False)
+
+    errors = (
+        baseline_record["coordinate"]["error_km"],
+        scheduled_record["coordinate"]["error_km"],
+        baseline_record["flow"]["error_km"],
+        scheduled_record["flow"]["error_km"],
+    )
+    axes[row_index, 0].set_ylabel(
+        f"{baseline_record['region'].capitalize()}\n" + " / ".join(f"{error:.0f}" for error in errors),
+        rotation=0, ha="right", va="center", labelpad=25, fontsize=5.8,
+    )
+
+figure.text(
+    0.01, 0.5, "Region and four-model error (km)",
+    rotation=90, va="center", fontsize=5.8,
+)
+figure.tight_layout(rect=(0.055, 0, 1, 1), h_pad=0.8, w_pad=0.35)
+plt.show()
+```
+
+The five examples are heterogeneous. Coordinate treatment improves four examples, including large gains on one Visby image and Gothenburg, but worsens the other Visby image. Flow treatment improves Gothenburg and worsens the other four examples. Attribution locations also change, but five selected cases cannot establish a mechanism.
+
+```{=latex}
+\clearpage
+```
+
+# Attribution and Capture Robustness Audit
+
+The contact sheet suggests a specific hypothesis: the fixed models may exploit vehicle, dashboard, shadow, or camera-style cues that TempBalance suppresses. The Umea flow example is especially suggestive because baseline Grad-CAM concentrates at the hood boundary while the TempBalance map moves into the upper scene. The hypothesis was tested post hoc and was not part of the original analysis plan.
+
+The audit reran all four checkpoints on the complete holdout, measured raw positive layer-4 Grad-CAM on 512 hash-selected coordinate examples and 64 hash-selected flow examples, and replaced either the lower or upper quarter of source content with the ImageNet channel mean. The lower quarter is only a proxy: it contains legitimate road evidence as well as occasional dashboards and hoods. Flow masking used common 64-sample noise within each model pair.
+
+```{python}
+#| label: fig-attribution-audit
+#| fig-cap: "Post hoc attribution and capture-robustness audit. Panels show lower-frame Grad-CAM mass, prediction shifts under equal-area lower- and upper-frame masking, treatment effects by baseline lower-frame attribution quartile, and treatment effects by capture-overlap stratum. The coordinate attribution sample has 128 images per quartile; the flow sample has 16."
+#| fig-alt: "Four-panel audit comparing lower-frame attribution, masking sensitivity, and capture-overlap effects for the four models."
+#| fig-width: 7
+#| fig-height: 4.4
+#| fig-align: center
+#| fig-pos: H
+
+coordinate_audit = attribution_audit["coordinate_attribution"]
+flow_audit = attribution_audit["flow_attribution"]
+evaluation_audit = attribution_audit["evaluation"]
+
+figure, axes = plt.subplots(2, 2, figsize=(7, 4.4))
+audit_labels = ("Coord. baseline", "Coord. TB", "Flow baseline", "Flow TB")
+audit_colors = ("#6f5fd4", "#408ce8", "#19bdb6", "#34ce81")
+
+axis = axes[0, 0]
+axis.bar(
+    np.arange(4),
+    (
+        coordinate_audit["baseline"]["lower_mass"]["median"],
+        coordinate_audit["tempbalance"]["lower_mass"]["median"],
+        flow_audit["baseline"]["lower_mass"]["median"],
+        flow_audit["tempbalance"]["lower_mass"]["median"],
+    ),
+    color=audit_colors,
+)
+axis.set_xticks(np.arange(4), audit_labels, rotation=20, ha="right")
+axis.set_ylabel("Lower-quarter CAM mass")
+panel_label(axis, "a")
+
+axis = axes[0, 1]
+x = np.arange(4)
+width = 0.36
+lower_shifts = (
+    coordinate_audit["baseline"]["lower_mask_shift_km"]["median"],
+    coordinate_audit["tempbalance"]["lower_mask_shift_km"]["median"],
+    flow_audit["baseline"]["lower_mask_shift_km"]["median"],
+    flow_audit["tempbalance"]["lower_mask_shift_km"]["median"],
+)
+upper_shifts = (
+    coordinate_audit["baseline"]["upper_mask_shift_km"]["median"],
+    coordinate_audit["tempbalance"]["upper_mask_shift_km"]["median"],
+    flow_audit["baseline"]["upper_mask_shift_km"]["median"],
+    flow_audit["tempbalance"]["upper_mask_shift_km"]["median"],
+)
+axis.bar(x - width / 2, lower_shifts, width, color=audit_colors, label="Lower quarter")
+axis.bar(x + width / 2, upper_shifts, width, color=audit_colors, alpha=0.4, label="Upper quarter")
+axis.set_xticks(x, audit_labels, rotation=20, ha="right")
+axis.set_ylabel("Median prediction shift (km)")
+axis.legend(frameon=False, fontsize=6.5)
+panel_label(axis, "b")
+
+axis = axes[1, 0]
+quartile_labels = ("Q1", "Q2", "Q3", "Q4")
+axis.bar(
+    np.arange(4) - width / 2,
+    [item["median_km"] for item in coordinate_audit["baseline_lower_mass_quartiles"]],
+    width,
+    color="#408ce8",
+    label="Coordinate",
+)
+axis.bar(
+    np.arange(4) + width / 2,
+    [item["median_km"] for item in flow_audit["baseline_lower_mass_quartiles"]],
+    width,
+    color="#34ce81",
+    label="Flow",
+)
+axis.axhline(0, color="black", linewidth=0.8)
+axis.set_xticks(np.arange(4), quartile_labels)
+axis.set_xlabel("Baseline lower-frame CAM-mass quartile")
+axis.set_ylabel("TB - baseline median (km)")
+axis.legend(frameon=False, fontsize=6.5)
+panel_label(axis, "c")
+
+axis = axes[1, 1]
+audit_groups = ("all", "sequence_seen", "sequence_unseen", "author_unseen")
+audit_group_labels = ("All", "Seq. seen", "Seq. unseen", "Author unseen")
+axis.bar(
+    np.arange(4) - width / 2,
+    [evaluation_audit[group]["coordinate"]["median_km"] for group in audit_groups],
+    width,
+    color="#408ce8",
+    label="Coordinate",
+)
+axis.bar(
+    np.arange(4) + width / 2,
+    [evaluation_audit[group]["flow"]["median_km"] for group in audit_groups],
+    width,
+    color="#34ce81",
+    label="Flow",
+)
+axis.axhline(0, color="black", linewidth=0.8)
+axis.set_xticks(np.arange(4), audit_group_labels, rotation=18, ha="right")
+axis.set_ylabel("TB - baseline median (km)")
+axis.legend(frameon=False, fontsize=6.5)
+panel_label(axis, "d")
+
+figure.tight_layout()
+plt.show()
+```
+
+TempBalance does not systematically move attribution upward. Median lower-quarter CAM mass is 0.328 versus 0.332 for coordinate baseline and treatment, and 0.303 versus 0.293 for flow. Lower-quarter masking shifts coordinate predictions by 157 and 162 km and flow predictions by 175 and 225 km, respectively; the TempBalance models are not less sensitive. Baseline lower-frame CAM mass has essentially no monotonic relation to coordinate treatment effect ($\rho=-0.006$) and only a weak relation for flow ($\rho=0.080$).
+
+The Umea flow example remains a real local contrast: baseline lower-quarter CAM mass is 0.943 versus 0.077 for TempBalance under the audit seed. Yet masking that quarter shifts the baseline medoid by 400 km and the TempBalance medoid by 827 km. The visual CAM shift therefore does not demonstrate causal robustness. Grad-CAM is coarse, independently targeted, positive-only, and the flow target does not differentiate through integration or medoid selection.
+
+```{=latex}
+\Needspace{5\baselineskip}
+```
+
+Capture overlap also fails to explain a hidden TempBalance advantage. Coordinate median improvement is 22.1 km on the 456 sequence-overlap images but only 4.2 km on the 1,802 sequence-disjoint images. Flow p90 changes by $-4.1$ km on sequence-overlap images and $+39.4$ km on sequence-disjoint images. The 61 author-disjoint images are too few for a stable conclusion.
+
+| Bootstrap unit | Clusters | Coordinate mean 95% CI | Coordinate median 95% CI | Coordinate p90 95% CI |
+|---|---:|---:|---:|---:|
+| Image | 2,258 | $[-7.4,3.4]$ | $[-23.2,-1.8]$ | $[-24.1,26.7]$ |
+| Spatial cell | 176 | $[-10.3,4.8]$ | $[-25.9,14.3]$ | $[-16.7,57.9]$ |
+| Author | 199 | $[-9.9,5.7]$ | $[-24.5,6.3]$ | $[-36.0,36.1]$ |
+
+: Coordinate TempBalance-minus-baseline intervals under alternative post hoc resampling units. {#tbl-cluster-bootstrap}
+
+The image-level median interval is therefore sensitive to the independence assumption. The audit supports neither "TempBalance ignores dashboards" nor "the baseline wins by overfitting camera artifacts." A capture-disjoint test with manual artifact masks, matched scene occlusions, and multiple training seeds is required for either claim.
+
+```{=latex}
+\clearpage
+```
+
+# Interpretation
+
+## Coordinate treatment
+
+Fixed-LR coordinate TempBalance produces the clearest positive result. It improves selected validation mean and median and yields a 13.8 km holdout median gain whose image-level interval excludes zero. Spatial-cell and author-clustered intervals do not, so this is evidence from one correlated holdout rather than a stable significance result. The holdout mean and p90 effects remain compatible with zero. Validation p95, p99, CVaR90, maximum, and failures above 1,000 km all worsen, so the treatment should be viewed as a possible central-accuracy improvement rather than a uniform robustness gain.
+
+## Flow treatment
+
+Flow TempBalance does not earn retention. Its selected validation mean and median are modestly better, but p90, p95, CVaR90, failure rates, and energy score are worse. None of its paired holdout point effects excludes zero, and holdout energy also favors baseline. Country-level improvements do not form a consistent pattern.
+
+## Stopping behavior
+
+The experiment did not naturally satisfy its convergence rule. Broad flow mean, median, and p90 trajectories declined across most of training, while the absolute 10-epoch slope estimate oscillated around its threshold. Because fixed learning rates can sustain local parameter movement, a short-window requirement that all three absolute slopes pass simultaneously can remain noisy even during slow improvement. Future fixed-LR studies should predeclare either a hard budget with patience-based checkpointing or a longer, signed trend test.
+
+# Limitations
+
+- The experiment uses one seed.
+- The epoch cap was changed from 200 to 250 after a late treatment improvement was observed.
+- Training was manually stopped at round 201 before convergence or the revised cap.
+- Checkpoints were selected by mean alone even though median, p90, and energy moved differently.
+- Repeated validation inspection creates selection pressure; holdout was evaluated only once.
+- Holdout cells are spatially disjoint, but 20.2% of holdout images share a sequence with training and 97.3% share an author.
+- The primary bootstrap treats images as independent; spatial-cell and author-clustered intervals are wider.
+- The snapshot contains 37 completed regions rather than the eventual 57-region collection.
+- Country sample sizes are imbalanced, especially the 1,175-image Swedish holdout subset.
+- Grad-CAM examples are qualitative and were not selected to represent aggregate effects.
+- The attribution and masking audit is post hoc, uses a lower-frame proxy rather than manual artifact masks, and cannot identify model reasoning.
+
+```{=latex}
+\clearpage
+```
+
+# Conclusion
+
+At fixed component base rates, TempBalance suggests a deterministic coordinate median benefit but provides no spherical-flow benefit. Coordinate treatment improves holdout median by 13.8 km, but only the image-level paired interval excludes zero; cluster-aware intervals do not. Mean and p90 remain statistically compatible with baseline, and the weaker validation extreme tail warrants monitoring in any deployment.
+
+Flow treatment produces no supported holdout point improvement and worsens both validation and holdout energy scores. The exact fixed-rate flow baseline remains the preferred probabilistic model. Removing global plateau scheduling therefore resolves the earlier confounding but does not support applying TempBalance indiscriminately across architectures.
+
+The post hoc audit finds no evidence that TempBalance is qualitatively more robust because it ignores dashboards or other lower-frame artifacts. The Umea flow attribution changes dramatically, but broader CAM, masking, and capture-overlap results do not reproduce that pattern.
+
+```{=latex}
+\clearpage
+```
+
+# Reproducibility Appendix {.unnumbered}
+
+The runner preserves the immutable manifest digest, model and optimizer states, AMP scaler states, cumulative training times, convergence counters, random-number generator states, and per-round validation history. Holdout evaluation loaded the four independently mean-selected checkpoints without entering another training round.
+
+Every report figure is generated during Quarto execution from `history.json`, `holdout-report.json`, `robustness-dashboard-data.json`, `attribution-robustness-audit.json`, and the saved Grad-CAM sheets. Statistical figures are emitted as vector PDFs; the attribution figure is reconstructed from diagnostic raster panels and JSON metadata.
+
+| Artifact | Purpose |
+|---|---|
+| `best-baseline-coordinate.pt` and `best-scheduled-coordinate.pt` | Selected deterministic checkpoints |
+| `best-baseline-flow.pt` and `best-scheduled-flow.pt` | Selected spherical-flow checkpoints |
+| `history.json` | Per-epoch losses, errors, rates, and timing |
+| `holdout-report.json` | Holdout metrics and paired bootstrap intervals |
+| `robustness-dashboard-data.json` | Validation distribution and tail statistics |
+| `paired-gradcam-contact-sheet.jpg` and `.json` | Unified four-model explanations and prediction metadata |
+| `analyze_attribution_robustness.py` | Post hoc capture-overlap, Grad-CAM, masking, and clustered-bootstrap audit |
+| `attribution-holdout-per-image.json` | Per-image holdout errors and flow energy scores used by the audit |
+| `attribution-robustness-per-image.json` | Per-image attribution and masking diagnostics for the audit samples |
+| `attribution-robustness-audit.json` | Aggregate attribution, masking, overlap, and clustered-bootstrap results |
+| `snapshot/metadata.json` | Frozen snapshot counts and manifest digest |
+
+: Reproducibility artifacts included with the evaluation. {#tbl-artifacts}
