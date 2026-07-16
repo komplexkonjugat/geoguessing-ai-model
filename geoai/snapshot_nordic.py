@@ -77,7 +77,7 @@ def create_snapshot(
         "min_distance_metres": min_distance_metres,
         "max_per_country": max_per_country,
         "cell_degrees": cell_degrees,
-        "manifest": str(manifest_path.resolve()),
+        "manifest": manifest_path.name,
         "manifest_sha256": _sha256(manifest_path),
     }
     (output_dir / "metadata.json").write_text(

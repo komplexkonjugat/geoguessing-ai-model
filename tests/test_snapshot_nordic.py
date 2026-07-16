@@ -64,5 +64,6 @@ def test_snapshot_only_includes_complete_configured_regions(tmp_path: Path):
     rows = list(read_jsonl(output / "spatial.jsonl"))
     assert metadata["source_regions"] == ["stockholm"]
     assert metadata["downloaded_rows"] == 2
+    assert metadata["manifest"] == "spatial.jsonl"
     assert len(rows) == 2
     assert all(row.split in {"train", "validation", "test"} for row in rows)

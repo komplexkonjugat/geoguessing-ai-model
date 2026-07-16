@@ -1,4 +1,4 @@
-# name\tcountry\tmin_lon,min_lat,max_lon,max_lat\toptional_max_images
+# ASCII slug\tcountry\tmin_lon,min_lat,max_lon,max_lat\toptional_max_images
 # Existing regions are included so their downloaded manifests are reused.
 stockholm	SE	17.6,59.1,18.3,59.5
 gothenburg	SE	11.6,57.5,12.3,57.9
@@ -54,9 +54,9 @@ lofoten	NO	13.50,68.10,14.20,68.50	800
 telemark	NO	8.10,59.30,8.80,59.80	800
 vestjylland	DK	8.20,56.40,8.90,56.90	800
 sonderjylland	DK	8.60,55.20,9.30,55.70	800
-sjælland_landsbygd	DK	11.30,55.40,12.00,55.90	800
+sjaelland_landsbygd	DK	11.30,55.40,12.00,55.90	800
 nordjylland_landsbygd	DK	9.00,57.30,9.70,57.80	800
-finlands_sjöland	FI	26.00,61.50,26.70,62.00	800
-östra_finland	FI	28.50,62.00,29.20,62.50	800
+finlands_sjoland	FI	26.00,61.50,26.70,62.00	800
+ostra_finland	FI	28.50,62.00,29.20,62.50	800
 finska_lappland	FI	24.50,67.00,25.20,67.50	800
-österbotten	FI	22.10,63.50,22.80,64.00	800
+osterbotten	FI	22.10,63.50,22.80,64.00	800
