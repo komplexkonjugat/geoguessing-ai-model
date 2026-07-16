@@ -33,7 +33,7 @@ from .spherical_flow import (
     SphericalFlowModel,
     spherical_flow_checkpoint_payload,
 )
-from .tempbalance import TempBalance, TempBalancePlateau
+from .tempbalance import FixedTempBalance, TempBalance, TempBalancePlateau
 
 STATE_VERSION = 1
 CASES = (
@@ -43,6 +43,7 @@ CASES = (
     "scheduled_flow",
 )
 SCHEDULED_CASES = ("scheduled_coordinate", "scheduled_flow")
+TEMPBALANCE_SCHEDULERS = ("tempbalance", "tempbalance-plateau")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -69,7 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--minimum-lr-ratio", type=float, default=0.01)
     parser.add_argument(
         "--scheduler",
-        choices=("plateau", "warmup-cosine", "tempbalance-plateau"),
+        choices=("plateau", "warmup-cosine", "tempbalance", "tempbalance-plateau"),
         default="plateau",
     )
     parser.add_argument("--warmup-epochs", type=int, default=5)
@@ -248,6 +249,24 @@ def _resume_signature_compatible(saved: dict, current: dict, completed_epoch: in
     )
 
 
+def _resume_initial_learning_rates(
+    state: dict, fallback: dict[str, list[float]], scheduler: str
+) -> dict:
+    if "initial_learning_rates" in state:
+        return {
+            case: [float(rate) for rate in rates]
+            for case, rates in state["initial_learning_rates"].items()
+        }
+    if scheduler != "warmup-cosine" and state.get("history"):
+        first = state["history"][0]
+        if all(first.get(case, {}).get("learning_rates") for case in CASES):
+            return {
+                case: [float(rate) for rate in first[case]["learning_rates"]]
+                for case in CASES
+            }
+    return fallback
+
+
 def rotating_order(round_number: int) -> tuple[str, ...]:
     offset = (round_number - 1) % len(CASES)
     return CASES[offset:] + CASES[:offset]
@@ -274,10 +293,27 @@ def _should_continue_training(state: dict, evaluate_only: bool) -> bool:
     )
 
 
+def _scheduled_case_requires_lr_floor(args) -> bool:
+    return args.scheduler != "tempbalance"
+
+
+def _validate_tempbalance_flow_rates(
+    scheduler: str, encoder_learning_rate: float, flow_learning_rate: float
+) -> None:
+    if scheduler == "tempbalance-plateau" and encoder_learning_rate != flow_learning_rate:
+        raise SystemExit(
+            "TempBalance plateau scheduling requires equal scheduled encoder and flow base rates"
+        )
+
+
 def _new_comparison_scheduler(optimizer, args, *, controller=None, base_learning_rate=None):
     if args.scheduler == "plateau":
         args.lr_scheduler = "plateau"
         return _new_lr_scheduler(optimizer, args)
+    if args.scheduler == "tempbalance":
+        if controller is None:
+            raise ValueError("TempBalance scheduling requires a controller")
+        return FixedTempBalance(optimizer, controller)
     if args.scheduler == "tempbalance-plateau":
         if controller is None or base_learning_rate is None:
             raise ValueError("TempBalance scheduling requires a controller and base learning rate")
@@ -322,6 +358,14 @@ def _scheduler_report(args) -> dict:
             "warmup_start_factor": args.warmup_start_factor,
             "cosine_decay_epochs": args.cosine_decay_epochs,
             "minimum_lr_ratio": args.minimum_lr_ratio,
+        }
+    if args.scheduler == "tempbalance":
+        return {
+            "name": "tempbalance",
+            "layer_minimum_ratio": args.tempbalance_minimum_ratio,
+            "layer_maximum_ratio": args.tempbalance_maximum_ratio,
+            "minimum_eigenvalues": args.tempbalance_minimum_eigenvalues,
+            "global_schedule": None,
         }
     return {
         "name": "tempbalance-plateau",
@@ -559,11 +603,13 @@ def main() -> None:
         args.scheduled_flow_learning_rate or args.flow_learning_rate
     )
     tempbalance_controllers = {}
-    if args.scheduler == "tempbalance-plateau":
-        if scheduled_encoder_learning_rate != scheduled_flow_learning_rate:
-            raise SystemExit(
-                "TempBalance flow scheduling requires equal scheduled encoder and flow base rates"
-            )
+    tempbalance_setup_seconds = {}
+    if args.scheduler in TEMPBALANCE_SCHEDULERS:
+        _validate_tempbalance_flow_rates(
+            args.scheduler,
+            scheduled_encoder_learning_rate,
+            scheduled_flow_learning_rate,
+        )
         tempbalance_controllers = {
             "scheduled_coordinate": TempBalance(
                 scheduled_coordinate,
@@ -578,12 +624,23 @@ def main() -> None:
                 minimum_eigenvalues=args.tempbalance_minimum_eigenvalues,
             ),
         }
+        setup_started = time.perf_counter()
         scheduled_coordinate_parameters = tempbalance_controllers[
             "scheduled_coordinate"
         ].optimizer_groups(scheduled_coordinate_learning_rate)
-        scheduled_flow_parameters = tempbalance_controllers["scheduled_flow"].optimizer_groups(
-            scheduled_flow_learning_rate
+        tempbalance_setup_seconds["scheduled_coordinate"] = (
+            time.perf_counter() - setup_started
         )
+        scheduled_flow_base_rates = (
+            scheduled_flow_learning_rate
+            if args.scheduler == "tempbalance-plateau"
+            else {"encoder": scheduled_encoder_learning_rate, "": scheduled_flow_learning_rate}
+        )
+        setup_started = time.perf_counter()
+        scheduled_flow_parameters = tempbalance_controllers[
+            "scheduled_flow"
+        ].optimizer_groups(scheduled_flow_base_rates)
+        tempbalance_setup_seconds["scheduled_flow"] = time.perf_counter() - setup_started
     else:
         scheduled_coordinate_parameters = scheduled_coordinate.parameters()
         scheduled_flow_parameters = [
@@ -636,6 +693,9 @@ def main() -> None:
     }
 
     if resume_payload:
+        initial_rates = _resume_initial_learning_rates(
+            resume_payload, initial_rates, args.scheduler
+        )
         model_states = resume_payload.pop("model_state_dicts")
         optimizer_states = resume_payload.pop("optimizer_state_dicts")
         scaler_states = resume_payload.pop("scaler_state_dicts")
@@ -654,18 +714,21 @@ def main() -> None:
                 [rng_state.cpu() for rng_state in resume_payload.pop("cuda_rng_states")]
             )
         state = resume_payload
+        state["initial_learning_rates"] = initial_rates
         print(f"resumed experiment at round={state['round']}")
     else:
         state = {
             "version": STATE_VERSION,
             "signature": _signature(args),
             "manifest_sha256": _manifest_digest(manifest),
+            "initial_learning_rates": initial_rates,
             "round": 0,
             "history": [],
             **{
                 case: {
                     "epoch": 0,
-                    "cumulative_training_seconds": 0.0,
+                    "setup_training_seconds": tempbalance_setup_seconds.get(case, 0.0),
+                    "cumulative_training_seconds": tempbalance_setup_seconds.get(case, 0.0),
                     "best_validation_mean_km": math.inf,
                     "stable_evaluations": 0,
                     "converged": False,
@@ -736,16 +799,18 @@ def main() -> None:
             else:
                 scheduler.step()
             scheduler_seconds = time.perf_counter() - scheduler_started
-            if args.scheduler == "tempbalance-plateau":
+            if args.scheduler in TEMPBALANCE_SCHEDULERS:
                 results[case]["elapsed"] += scheduler_seconds
                 results[case]["scheduler_seconds"] = scheduler_seconds
                 state[case]["cumulative_training_seconds"] += scheduler_seconds
             current_rates = _learning_rates(optimizers[case])
             if current_rates != previous_rates:
-                if args.scheduler == "tempbalance-plateau":
+                if args.scheduler in TEMPBALANCE_SCHEDULERS:
                     diagnostics = scheduler.last_diagnostics
+                    base_rates = diagnostics["base_learning_rates"]
                     print(
-                        f"{case} TempBalance base_lr={diagnostics['base_learning_rate']:.8g} "
+                        f"{case} TempBalance base_lr_range="
+                        f"[{min(base_rates):.8g}, {max(base_rates):.8g}] "
                         f"layer_lr_range=[{min(current_rates):.8g}, {max(current_rates):.8g}]"
                     )
                 else:
@@ -771,7 +836,7 @@ def main() -> None:
                 ),
                 "next_learning_rates": _learning_rates(optimizers[case]),
             }
-            if case in schedulers and args.scheduler == "tempbalance-plateau":
+            if case in schedulers and args.scheduler in TEMPBALANCE_SCHEDULERS:
                 entry[case]["tempbalance"] = schedulers[case].last_diagnostics
                 entry[case]["scheduler_training_seconds"] = _scheduler_training_seconds(
                     results, case
@@ -806,16 +871,17 @@ def main() -> None:
                 maximum_relative_slope=args.maximum_relative_slope,
             )
             if case in SCHEDULED_CASES:
-                if args.scheduler == "tempbalance-plateau":
-                    at_floor = schedulers[case].minimum_lr_reached()
-                else:
-                    at_floor = minimum_lr_reached(
-                        optimizers[case], initial_rates[case], args.minimum_lr_ratio
-                    )
-                diagnostics["minimum_learning_rate_reached"] = at_floor
-                if stable and not at_floor:
-                    stable = False
-                    diagnostics["reason"] = "minimum_learning_rate"
+                if _scheduled_case_requires_lr_floor(args):
+                    if args.scheduler == "tempbalance-plateau":
+                        at_floor = schedulers[case].minimum_lr_reached()
+                    else:
+                        at_floor = minimum_lr_reached(
+                            optimizers[case], initial_rates[case], args.minimum_lr_ratio
+                        )
+                    diagnostics["minimum_learning_rate_reached"] = at_floor
+                    if stable and not at_floor:
+                        stable = False
+                        diagnostics["reason"] = "minimum_learning_rate"
             state[case]["convergence_diagnostics"] = diagnostics
             state[case]["stable_evaluations"] = state[case]["stable_evaluations"] + 1 if stable else 0
             if (

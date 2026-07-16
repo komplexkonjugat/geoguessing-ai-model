@@ -8,12 +8,15 @@ from geoai.compare_lr_schedules import (
     CASES,
     _new_comparison_scheduler,
     _paired_bootstrap_report,
+    _resume_initial_learning_rates,
     _resume_signature_compatible,
     _scheduler_training_seconds,
     _scheduler_report,
+    _scheduled_case_requires_lr_floor,
     _should_continue_training,
     _should_train_case,
     _signature,
+    _validate_tempbalance_flow_rates,
     _validate_arguments,
     build_parser,
     minimum_lr_reached,
@@ -86,6 +89,25 @@ def test_resume_can_change_only_the_epoch_cap_without_discarding_progress():
     assert not _resume_signature_compatible(
         saved, {"seed": 8, "maximum_epochs": 100}, completed_epoch=84
     )
+
+
+def test_resume_restores_original_learning_rates_instead_of_reconstructed_rates():
+    expected = {case: [index + 1e-5] for index, case in enumerate(CASES)}
+    fallback = {case: [99.0] for case in CASES}
+    assert _resume_initial_learning_rates(
+        {"initial_learning_rates": expected}, fallback, "tempbalance"
+    ) == expected
+
+    legacy = {
+        "history": [
+            {
+                case: {"learning_rates": rates}
+                for case, rates in expected.items()
+            }
+        ]
+    }
+    assert _resume_initial_learning_rates(legacy, fallback, "tempbalance") == expected
+    assert _resume_initial_learning_rates(legacy, fallback, "warmup-cosine") == fallback
 
 
 def test_four_way_signature_records_scheduler_and_cap_configuration():
@@ -189,6 +211,48 @@ def test_tempbalance_plateau_signature_and_report():
     assert signature["tempbalance_minimum_ratio"] == 0.5
     assert signature["tempbalance_maximum_ratio"] == 1.5
     assert _scheduler_report(args)["minimum_eigenvalues"] == 50
+
+
+def test_fixed_tempbalance_preserves_exact_component_base_rates():
+    args = build_parser().parse_args(
+        [
+            "--manifest",
+            "snapshot.jsonl",
+            "--output-dir",
+            "output",
+            "--scheduler",
+            "tempbalance",
+            "--scheduled-coordinate-learning-rate",
+            "3e-4",
+            "--scheduled-encoder-learning-rate",
+            "1e-5",
+            "--scheduled-flow-learning-rate",
+            "3e-4",
+        ]
+    )
+    signature = _signature(args)
+
+    assert args.coordinate_learning_rate == pytest.approx(3e-4)
+    assert args.encoder_learning_rate == pytest.approx(1e-5)
+    assert args.flow_learning_rate == pytest.approx(3e-4)
+    assert signature["scheduler"] == "tempbalance"
+    assert signature["scheduled_coordinate_learning_rate"] == pytest.approx(3e-4)
+    assert signature["scheduled_encoder_learning_rate"] == pytest.approx(1e-5)
+    assert signature["scheduled_flow_learning_rate"] == pytest.approx(3e-4)
+    assert _scheduler_report(args) == {
+        "name": "tempbalance",
+        "layer_minimum_ratio": 0.5,
+        "layer_maximum_ratio": 1.5,
+        "minimum_eigenvalues": 50,
+        "global_schedule": None,
+    }
+    assert not _scheduled_case_requires_lr_floor(args)
+
+
+def test_only_tempbalance_plateau_requires_equal_flow_component_rates():
+    _validate_tempbalance_flow_rates("tempbalance", 1e-5, 3e-4)
+    with pytest.raises(SystemExit, match="requires equal scheduled encoder and flow"):
+        _validate_tempbalance_flow_rates("tempbalance-plateau", 1e-5, 3e-4)
 
 
 def test_paired_report_is_scheduled_minus_baseline():

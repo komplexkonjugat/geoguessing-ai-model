@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 import math
 
 import torch
@@ -98,7 +99,28 @@ class TempBalance:
         mapped = self._map_multipliers(scores, self.minimum_ratio, self.maximum_ratio)
         return {name: mapped.get(name, 1.0) for name, _ in self.layers}
 
-    def optimizer_groups(self, base_learning_rate: float) -> list[dict]:
+    @staticmethod
+    def _base_learning_rate(
+        name: str, base_learning_rates: float | Mapping[str, float]
+    ) -> float:
+        if isinstance(base_learning_rates, (int, float)):
+            rate = float(base_learning_rates)
+        else:
+            matches = [
+                (prefix, float(value))
+                for prefix, value in base_learning_rates.items()
+                if not prefix or name == prefix or name.startswith(f"{prefix}.")
+            ]
+            if not matches:
+                raise ValueError(f"no base learning rate configured for parameter {name!r}")
+            _, rate = max(matches, key=lambda item: len(item[0]))
+        if rate <= 0:
+            raise ValueError("base learning rates must be positive")
+        return rate
+
+    def optimizer_groups(
+        self, base_learning_rates: float | Mapping[str, float]
+    ) -> list[dict]:
         multipliers = self.multipliers()
         assigned: set[int] = set()
         groups = []
@@ -110,45 +132,101 @@ class TempBalance:
                 parameters.extend(modules[matching_bn].parameters(recurse=False))
             parameters = [parameter for parameter in parameters if parameter.requires_grad]
             assigned.update(map(id, parameters))
+            base_learning_rate = self._base_learning_rate(name, base_learning_rates)
             groups.append(
                 {
                     "params": parameters,
                     "lr": base_learning_rate * multipliers[name],
                     "tempbalance_layer": name,
+                    "tempbalance_base_learning_rate": base_learning_rate,
                 }
             )
-        fallback = [
-            parameter
-            for parameter in self.model.parameters()
-            if parameter.requires_grad and id(parameter) not in assigned
-        ]
-        groups.append(
-            {
-                "params": fallback,
-                "lr": base_learning_rate,
-                "tempbalance_layer": None,
-            }
-        )
+        fallback_by_rate: dict[float, list[nn.Parameter]] = {}
+        for name, parameter in self.model.named_parameters():
+            if not parameter.requires_grad or id(parameter) in assigned:
+                continue
+            rate = self._base_learning_rate(name, base_learning_rates)
+            fallback_by_rate.setdefault(rate, []).append(parameter)
+        for base_learning_rate, parameters in fallback_by_rate.items():
+            groups.append(
+                {
+                    "params": parameters,
+                    "lr": base_learning_rate,
+                    "tempbalance_layer": None,
+                    "tempbalance_base_learning_rate": base_learning_rate,
+                }
+            )
         return groups
 
-    def apply(self, optimizer, base_learning_rate: float) -> dict:
-        multipliers = self.multipliers()
+    def diagnostics(self, optimizer, base_learning_rate: float | None = None) -> dict:
         layer_rates = {}
+        applied_multipliers = []
+        applied_base_rates = []
+        for group in optimizer.param_groups:
+            name = group.get("tempbalance_layer")
+            group_base_rate = (
+                base_learning_rate
+                if base_learning_rate is not None
+                else group.get("tempbalance_base_learning_rate")
+            )
+            if group_base_rate is None:
+                raise ValueError("TempBalance optimizer group has no base learning rate")
+            group_base_rate = float(group_base_rate)
+            applied_base_rates.append(group_base_rate)
+            if name is not None:
+                layer_rates[name] = group["lr"]
+                applied_multipliers.append(float(group["lr"]) / group_base_rate)
+        distinct_base_rates = sorted(set(applied_base_rates))
+        return {
+            "base_learning_rate": (
+                float(base_learning_rate)
+                if base_learning_rate is not None
+                else distinct_base_rates[0] if len(distinct_base_rates) == 1 else None
+            ),
+            "base_learning_rates": distinct_base_rates,
+            "layer_count": len(applied_multipliers),
+            "minimum_multiplier": min(applied_multipliers, default=1.0),
+            "maximum_multiplier": max(applied_multipliers, default=1.0),
+            "mean_multiplier": (
+                sum(applied_multipliers) / len(applied_multipliers)
+                if applied_multipliers
+                else 1.0
+            ),
+            "layer_learning_rates": layer_rates,
+        }
+
+    def apply(self, optimizer, base_learning_rate: float | None = None) -> dict:
+        multipliers = self.multipliers()
         for group in optimizer.param_groups:
             name = group.get("tempbalance_layer")
             multiplier = multipliers.get(name, 1.0)
-            group["lr"] = base_learning_rate * multiplier
-            if name is not None:
-                layer_rates[name] = group["lr"]
-        values = list(multipliers.values())
-        return {
-            "base_learning_rate": base_learning_rate,
-            "layer_count": len(values),
-            "minimum_multiplier": min(values, default=1.0),
-            "maximum_multiplier": max(values, default=1.0),
-            "mean_multiplier": sum(values) / len(values) if values else 1.0,
-            "layer_learning_rates": layer_rates,
-        }
+            group_base_rate = (
+                base_learning_rate
+                if base_learning_rate is not None
+                else group.get("tempbalance_base_learning_rate")
+            )
+            if group_base_rate is None:
+                raise ValueError("TempBalance optimizer group has no base learning rate")
+            group["lr"] = float(group_base_rate) * multiplier
+        return self.diagnostics(optimizer, base_learning_rate)
+
+
+class FixedTempBalance:
+    """Rebalance layer rates around immutable component-wise base rates."""
+
+    def __init__(self, optimizer, controller: TempBalance) -> None:
+        self.optimizer = optimizer
+        self.controller = controller
+        self.last_diagnostics = controller.diagnostics(optimizer)
+
+    def step(self) -> None:
+        self.last_diagnostics = self.controller.apply(self.optimizer)
+
+    def state_dict(self) -> dict:
+        return {"last_diagnostics": self.last_diagnostics}
+
+    def load_state_dict(self, state: dict) -> None:
+        self.last_diagnostics = state["last_diagnostics"]
 
 
 class TempBalancePlateau:
