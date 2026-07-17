@@ -56,15 +56,11 @@
           </div>
           <div class="parameter-grid">
             <label>Test particles<input id="samples" type="number" min="16" max="65536" step="16" value="2048"></label>
-            <label>Traced particles<input id="traced-particles" type="number" min="1" max="2048" step="1" value="1"></label>
-            <label>Steps<input id="steps" type="number" min="1" max="100" value="32"></label>
+            <label>Traced particles<input id="traced-particles" type="number" min="1" max="2048" step="1" value="16"></label>
+            <label>Steps<input id="steps" type="number" min="1" max="100" value="80"></label>
             <label>Guidance<input id="guidance" type="number" min="-10" max="10" step="0.1" value="1.0"></label>
             <label>Seed<input id="seed" type="number" step="1" value="7"></label>
           </div>
-          <label for="concentration" class="range-label">
-            <span>KDE concentration</span><output id="concentration-output">40</output>
-          </label>
-          <input id="concentration" class="compact-range" type="range" min="5" max="120" step="1" value="40">
           <p class="field-note">Traced particles includes the orange medoid; additional traces are gray.</p>
         </section>
 
@@ -74,7 +70,7 @@
         </button>
         <div id="request-status" class="request-status" role="status" aria-live="polite"></div>
       </form>
-      <p class="method-note"><strong>Density is empirical.</strong> The model predicts tangent velocity, not likelihood. This view uses a normalized von Mises-Fisher KDE over transported particles.</p>
+      <p class="method-note"><strong>Contours are local.</strong> Sigma ellipses appear once the transported ensemble has a statistically defined spherical mean and covariance.</p>
     </aside>
 
     <main class="workspace">
@@ -91,49 +87,29 @@
         <div class="timeline-head">
           <div>
             <p class="eyebrow">Integration time</p>
-            <h1>Step <span id="stage-number">00</span><small id="stage-total"> / 32</small></h1>
+            <h1>Step <span id="stage-number">00</span><small id="stage-total"> / 80</small></h1>
           </div>
           <div class="time-readout"><span>s</span><strong id="time-value">0.000</strong></div>
         </div>
 
         <div class="timeline-controls">
           <button id="play-button" class="play-button" type="button" aria-label="Play flow">▶</button>
-          <input id="stage-slider" type="range" min="0" max="32" value="0" aria-label="Flow integration step">
-          <span id="stage-end-label">32</span>
+          <input id="stage-slider" type="range" min="0" max="80" value="0" aria-label="Flow integration step">
+          <span id="stage-end-label">80</span>
         </div>
 
         <div class="globe-grid">
-          <article class="globe-panel">
-            <header>
-              <div>
-                <span class="panel-index">A</span>
-                <h2>Empirical density</h2>
-              </div>
-              <label class="toggle"><input id="contour-toggle" type="checkbox" checked><span></span><em>1σ / 2σ / 3σ</em></label>
-            </header>
-            <div class="canvas-wrap">
-              <canvas id="density-canvas" aria-label="Rotatable spherical probability density visualization"></canvas>
-              <span class="axis north">N</span>
-              <span class="drag-hint">drag to rotate · wheel to zoom</span>
-            </div>
-            <footer>
-              <div class="legend-row"><span>log p(x)</span><div class="viridis-bar"></div><span id="density-domain">—</span></div>
-              <p id="density-sample-note">Contours appear when spherical mean and covariance become defined</p>
-            </footer>
-          </article>
-
           <article class="globe-panel vector-panel">
             <header>
               <div>
-                <span class="panel-index">B</span>
+                <span class="panel-index">A</span>
                 <h2>Conditioned vector field</h2>
               </div>
-              <span class="condition-badge">v<sub>θ</sub>(x, s | image)</span>
             </header>
             <div class="canvas-wrap">
               <canvas id="field-canvas" aria-label="Rotatable spherical tangent vector field visualization"></canvas>
               <span class="axis north">N</span>
-              <span class="drag-hint">views are synchronized</span>
+              <span class="drag-hint">drag to rotate · wheel to zoom</span>
             </div>
             <footer>
               <div class="legend-row"><span>0</span><div class="speed-bar"></div><span id="speed-domain">—</span></div>

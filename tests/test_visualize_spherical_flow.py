@@ -1,6 +1,5 @@
 import base64
 from io import BytesIO
-import math
 from pathlib import Path
 import threading
 from urllib.request import urlopen
@@ -13,12 +12,10 @@ from geoai.spherical import project_tangent, sphere_expmap
 from geoai.visualize_spherical_flow import (
     build_flow_visualization,
     decode_image,
-    density_grid,
     discover_checkpoints,
     fibonacci_sphere,
     resolve_checkpoint,
     scalable_spherical_medoid,
-    spherical_kde_log_density,
     spherical_sigma_contours,
     traced_particle_indices,
     VisualizationApplication,
@@ -34,27 +31,6 @@ def test_fibonacci_sphere_is_deterministic_and_unit_length():
     assert torch.allclose(first.norm(dim=-1), torch.ones(64), atol=1e-6)
     assert first[:, 2].min() < -0.9
     assert first[:, 2].max() > 0.9
-
-
-def test_spherical_kde_is_normalized_and_peaks_near_samples():
-    samples = torch.tensor([[[1.0, 0.0, 0.0]]] * 2)
-    grid = torch.tensor([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]])
-    density = spherical_kde_log_density(samples, grid, concentration=20.0)
-
-    assert density.shape == (2, 2)
-    assert torch.isfinite(density).all()
-    assert torch.all(density[:, 0] > density[:, 1])
-    expected_peak = math.log(20.0 / (4.0 * math.pi * math.sinh(20.0))) + 20.0
-    assert density[0, 0].item() == pytest.approx(expected_peak, abs=1e-5)
-
-
-def test_spherical_kde_batches_particles_without_changing_result():
-    generator = torch.Generator().manual_seed(4)
-    states = torch.nn.functional.normalize(torch.randn(2, 17, 3, generator=generator), dim=-1)
-    grid = fibonacci_sphere(21, device=torch.device("cpu"))
-    unbatched = spherical_kde_log_density(states, grid, 9.0, sample_batch_size=100)
-    batched = spherical_kde_log_density(states, grid, 9.0, sample_batch_size=4)
-    assert torch.allclose(unbatched, batched, atol=1e-6)
 
 
 def test_traced_particle_selection_starts_with_medoid_and_is_stable():
@@ -106,16 +82,11 @@ def test_flow_visualization_records_every_state_and_conditioned_field():
         traced_particles=4,
         guidance_scale=1.0,
         seed=13,
-        kde_concentration=12.0,
         field_point_count=64,
-        density_latitude_count=8,
-        density_longitude_count=12,
     )
 
     assert len(result["frames"]) == 3
-    assert result["grid"]["density_shape"] == [8, 12]
     assert len(result["grid"]["field_points"]) == 64
-    assert len(result["frames"][0]["log_density"]) == 96
     assert len(result["frames"][0]["field"]) == 64
     assert "particles" not in result["frames"][0]
     assert len(result["frames"][0]["sigma_contours"]) == 3
@@ -144,15 +115,10 @@ def test_flow_visualization_supports_more_than_old_particle_limit():
         steps=1,
         guidance_scale=1.0,
         seed=19,
-        kde_concentration=8.0,
         field_point_count=64,
-        density_latitude_count=4,
-        density_longitude_count=8,
     )
 
     assert result["sampling"]["samples"] == 2050
-    assert result["sampling"]["density_particles"] == 2050
-    assert "display_particles" not in result["sampling"]
     assert "particles" not in result["frames"][0]
     assert result["endpoint"]["medoid_approximate"] is True
     assert result["endpoint"]["medoid_candidates"] == 1024
@@ -165,12 +131,6 @@ def test_scalable_medoid_uses_exact_path_for_small_ensembles():
     assert torch.allclose(medoid, torch.tensor([1.0, 0.0, 0.0]))
     assert approximate is False
     assert candidates == 3
-
-
-def test_density_grid_matches_renderer_shape_and_unit_sphere():
-    grid = density_grid(7, 11, device=torch.device("cpu"))
-    assert grid.shape == (77, 3)
-    assert torch.allclose(grid.norm(dim=-1), torch.ones(77), atol=1e-6)
 
 
 def test_checkpoint_discovery_and_resolution_stay_inside_root(tmp_path: Path):

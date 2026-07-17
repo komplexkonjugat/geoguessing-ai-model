@@ -28,7 +28,6 @@ MAX_REQUEST_BYTES = 24 * 1024 * 1024
 MAX_IMAGE_BYTES = 16 * 1024 * 1024
 MAX_TEST_PARTICLES = 65_536
 MODEL_EVALUATION_BATCH_SIZE = 2_048
-MAX_DENSITY_PARTICLES = 8_192
 EXACT_MEDOID_PARTICLES = 2_048
 MEDOID_CANDIDATES = 1_024
 SIGMA_CONTOUR_POINTS = 96
@@ -75,62 +74,6 @@ def fibonacci_sphere(count: int, *, device):
     longitude = indices * (math.pi * (3.0 - math.sqrt(5.0)))
     radius = torch.sqrt((1.0 - z.square()).clamp_min(0.0))
     return torch.stack((radius * torch.cos(longitude), radius * torch.sin(longitude), z), dim=-1)
-
-
-def density_grid(latitude_count: int, longitude_count: int, *, device):
-    import torch
-
-    if latitude_count < 2 or longitude_count < 2:
-        raise ValueError("density grid dimensions must both be at least two")
-    latitude = torch.linspace(-math.pi / 2, math.pi / 2, latitude_count, device=device)
-    longitude = torch.arange(longitude_count, device=device, dtype=torch.float32)
-    longitude = -math.pi + 2.0 * math.pi * longitude / longitude_count
-    latitudes, longitudes = torch.meshgrid(latitude, longitude, indexing="ij")
-    cosine = torch.cos(latitudes)
-    points = torch.stack(
-        (
-            cosine * torch.cos(longitudes),
-            cosine * torch.sin(longitudes),
-            torch.sin(latitudes),
-        ),
-        dim=-1,
-    )
-    return points.reshape(-1, 3)
-
-
-def spherical_kde_log_density(
-    states,
-    grid,
-    concentration: float,
-    *,
-    sample_batch_size: int = MODEL_EVALUATION_BATCH_SIZE,
-):
-    """Evaluate a normalized empirical von Mises-Fisher KDE per steradian."""
-    import torch
-
-    if concentration <= 0 or not math.isfinite(concentration):
-        raise ValueError("KDE concentration must be finite and positive")
-    if states.ndim != 3 or states.shape[-1] != 3 or states.shape[1] < 1:
-        raise ValueError("states must have shape [stage, sample, 3]")
-    if grid.ndim != 2 or grid.shape[-1] != 3:
-        raise ValueError("grid must have shape [point, 3]")
-    if sample_batch_size < 1:
-        raise ValueError("sample batch size must be positive")
-
-    # C(kappa) = kappa / (4 pi sinh(kappa)) is the S2 vMF normalizer.
-    log_sinh = concentration - math.log(2.0) + math.log1p(-math.exp(-2.0 * concentration))
-    log_normalizer = math.log(concentration) - math.log(4.0 * math.pi) - log_sinh
-    values = []
-    for state in states:
-        log_sum = None
-        for sample_batch in state.split(sample_batch_size):
-            logits = concentration * (sample_batch.float() @ grid.float().T)
-            batch_log_sum = torch.logsumexp(logits, dim=0)
-            log_sum = batch_log_sum if log_sum is None else torch.logaddexp(log_sum, batch_log_sum)
-        assert log_sum is not None
-        density = log_sum - math.log(state.shape[0]) + log_normalizer
-        values.append(density)
-    return torch.stack(values)
 
 
 def _evenly_spaced_indices(total: int, count: int, *, device):
@@ -292,13 +235,10 @@ def build_flow_visualization(
     steps: int,
     guidance_scale: float,
     seed: int,
-    kde_concentration: float,
-    traced_particles: int = 1,
+    traced_particles: int = 16,
     field_point_count: int = 240,
-    density_latitude_count: int = 36,
-    density_longitude_count: int = 72,
 ) -> dict:
-    """Integrate an ensemble and evaluate density and vector-field snapshots."""
+    """Integrate an ensemble and evaluate vector-field snapshots."""
     import torch
 
     from .spherical import angular_distance, sample_uniform_sphere, sphere_expmap
@@ -354,21 +294,6 @@ def build_flow_visualization(
 
     state_tensor = torch.stack(states).float()
     field_tensor = torch.stack(fields).float()
-    kde_grid = density_grid(
-        density_latitude_count,
-        density_longitude_count,
-        device=device,
-    )
-    density_indices = _evenly_spaced_indices(
-        samples,
-        MAX_DENSITY_PARTICLES,
-        device=device,
-    )
-    log_density = spherical_kde_log_density(
-        state_tensor[:, density_indices],
-        kde_grid,
-        kde_concentration,
-    )
     generated = state_tensor[-1]
     medoid, representative, medoid_approximate, medoid_candidates = scalable_spherical_medoid(generated)
     trace_indices = traced_particle_indices(
@@ -382,24 +307,17 @@ def build_flow_visualization(
     speeds = field_tensor.norm(dim=-1)
     sigma_contours, resultant_lengths = spherical_sigma_contours(state_tensor)
 
-    density_flat = log_density.flatten()
-    density_low = float(torch.quantile(density_flat, 0.02).cpu())
-    density_high = float(torch.quantile(density_flat, 0.995).cpu())
-    if density_high <= density_low:
-        density_high = density_low + 1e-6
     speed_high = float(torch.quantile(speeds.flatten(), 0.95).cpu())
 
     traced_trajectories = state_tensor[:, trace_indices].permute(1, 0, 2).cpu()
     representative_trajectory = traced_trajectories[0]
     field_cpu = field_tensor.cpu()
-    density_cpu = log_density.cpu()
     frames = []
     for stage in range(steps + 1):
         frames.append(
             {
                 "stage": stage,
                 "time": stage / steps,
-                "log_density": density_cpu[stage].tolist(),
                 "field": field_cpu[stage].tolist(),
                 "sigma_contours": sigma_contours[stage],
                 "directional_resultant": resultant_lengths[stage],
@@ -412,16 +330,12 @@ def build_flow_visualization(
             "steps": steps,
             "guidance_scale": guidance_scale,
             "seed": seed,
-            "kde_concentration": kde_concentration,
-            "density_particles": density_indices.shape[0],
             "traced_particles": trace_indices.shape[0],
         },
         "grid": {
-            "density_shape": [density_latitude_count, density_longitude_count],
             "field_points": field_points.float().cpu().tolist(),
         },
         "scales": {
-            "log_density": [density_low, density_high],
             "field_speed": [0.0, max(speed_high, 1e-8)],
         },
         "frames": frames,
@@ -513,11 +427,10 @@ class VisualizationApplication:
         checkpoint = resolve_checkpoint(self.root, str(payload.get("checkpoint", "")))
         image = decode_image(payload.get("image", ""))
         samples = _integer_setting(payload, "samples", 384)
-        steps = _integer_setting(payload, "steps", 32)
-        traced_particles = _integer_setting(payload, "traced_particles", 1)
+        steps = _integer_setting(payload, "steps", 80)
+        traced_particles = _integer_setting(payload, "traced_particles", 16)
         seed = _integer_setting(payload, "seed", 7)
         guidance_scale = _float_setting(payload, "guidance_scale", 1.0)
-        concentration = _float_setting(payload, "kde_concentration", 40.0)
         started = time.perf_counter()
 
         # Model replacement and GPU inference are serialized so concurrent browser
@@ -535,7 +448,6 @@ class VisualizationApplication:
                 traced_particles=traced_particles,
                 guidance_scale=guidance_scale,
                 seed=seed,
-                kde_concentration=concentration,
             )
 
         architecture = metadata.get("architecture", "unknown")

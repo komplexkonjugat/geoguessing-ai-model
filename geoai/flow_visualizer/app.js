@@ -14,8 +14,6 @@ const elements = {
   steps: document.querySelector("#steps"),
   guidance: document.querySelector("#guidance"),
   seed: document.querySelector("#seed"),
-  concentration: document.querySelector("#concentration"),
-  concentrationOutput: document.querySelector("#concentration-output"),
   runButton: document.querySelector("#run-button"),
   requestStatus: document.querySelector("#request-status"),
   deviceLabel: document.querySelector("#device-label"),
@@ -28,11 +26,7 @@ const elements = {
   stageEndLabel: document.querySelector("#stage-end-label"),
   timeValue: document.querySelector("#time-value"),
   playButton: document.querySelector("#play-button"),
-  densityCanvas: document.querySelector("#density-canvas"),
   fieldCanvas: document.querySelector("#field-canvas"),
-  contourToggle: document.querySelector("#contour-toggle"),
-  densityDomain: document.querySelector("#density-domain"),
-  densitySampleNote: document.querySelector("#density-sample-note"),
   speedDomain: document.querySelector("#speed-domain"),
   coordinateReadout: document.querySelector("#coordinate-readout"),
   medianReadout: document.querySelector("#median-readout"),
@@ -54,14 +48,6 @@ const view = {
   playbackHandle: null,
 };
 
-const VIRIDIS = [
-  [0.0, [68, 1, 84]],
-  [0.25, [59, 82, 139]],
-  [0.5, [33, 145, 140]],
-  [0.75, [94, 201, 98]],
-  [1.0, [253, 231, 37]],
-];
-
 function clamp(value, low, high) {
   return Math.max(low, Math.min(high, value));
 }
@@ -78,8 +64,6 @@ function interpolateStops(stops, value) {
   }
   return stops[stops.length - 1][1];
 }
-
-const VIRIDIS_LUT = Array.from({ length: 256 }, (_, index) => interpolateStops(VIRIDIS, index / 255));
 
 function fieldColor(value) {
   return interpolateStops([
@@ -109,16 +93,8 @@ function worldToCamera(point, basis) {
   return [dot(point, basis.right), dot(point, basis.up), dot(point, basis.forward)];
 }
 
-function cameraToWorld(point, basis) {
-  return [
-    basis.right[0] * point[0] + basis.up[0] * point[1] + basis.forward[0] * point[2],
-    basis.right[1] * point[0] + basis.up[1] * point[1] + basis.forward[1] * point[2],
-    basis.right[2] * point[0] + basis.up[2] * point[1] + basis.forward[2] * point[2],
-  ];
-}
-
 function maximumAllowedZoom() {
-  const canvas = elements.densityCanvas;
+  const canvas = elements.fieldCanvas;
   const width = canvas.width || 300;
   const height = canvas.height || 300;
   const shortestSide = Math.min(width, height);
@@ -162,22 +138,6 @@ function canvasGeometry(canvas) {
   }
   const radius = Math.min(width, height) * 0.41 * view.zoom;
   return { width, height, centerX: width / 2, centerY: height / 2, radius };
-}
-
-function sampleDensity(values, shape, latitude, longitude) {
-  const [latitudes, longitudes] = shape;
-  const latPosition = clamp((latitude + Math.PI / 2) / Math.PI * (latitudes - 1), 0, latitudes - 1);
-  let lonPosition = (longitude + Math.PI) / (2 * Math.PI) * longitudes;
-  lonPosition = ((lonPosition % longitudes) + longitudes) % longitudes;
-  const lat0 = Math.floor(latPosition);
-  const lat1 = Math.min(lat0 + 1, latitudes - 1);
-  const lon0 = Math.floor(lonPosition);
-  const lon1 = (lon0 + 1) % longitudes;
-  const latMix = latPosition - lat0;
-  const lonMix = lonPosition - lon0;
-  const first = values[lat0 * longitudes + lon0] * (1 - lonMix) + values[lat0 * longitudes + lon1] * lonMix;
-  const second = values[lat1 * longitudes + lon0] * (1 - lonMix) + values[lat1 * longitudes + lon1] * lonMix;
-  return first * (1 - latMix) + second * latMix;
 }
 
 function drawGraticule(context, geometry, basis, color = "rgba(219, 233, 223, 0.14)") {
@@ -363,55 +323,6 @@ function drawSigmaContours(context, geometry, basis, contours) {
   context.restore();
 }
 
-function renderDensity() {
-  const { result, frame } = view;
-  if (!result) return;
-  const canvas = elements.densityCanvas;
-  const context = canvas.getContext("2d", { alpha: false });
-  const geometry = canvasGeometry(canvas);
-  const basis = orientation();
-  const image = context.createImageData(geometry.width, geometry.height);
-  const pixels = image.data;
-  const values = result.frames[frame].log_density;
-  const [low, high] = result.scales.log_density;
-  const inverseRange = 1 / (high - low);
-  const radiusSquared = geometry.radius * geometry.radius;
-
-  for (let y = 0; y < geometry.height; y += 1) {
-    const dy = (geometry.centerY - y) / geometry.radius;
-    for (let x = 0; x < geometry.width; x += 1) {
-      const offset = 4 * (y * geometry.width + x);
-      const dx = (x - geometry.centerX) / geometry.radius;
-      const distanceSquared = (x - geometry.centerX) ** 2 + (y - geometry.centerY) ** 2;
-      if (distanceSquared > radiusSquared) {
-        pixels[offset] = 7;
-        pixels[offset + 1] = 19;
-        pixels[offset + 2] = 24;
-        pixels[offset + 3] = 255;
-        continue;
-      }
-      const depth = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy));
-      const world = cameraToWorld([dx, dy, depth], basis);
-      const latitude = Math.asin(clamp(world[2], -1, 1));
-      const longitude = Math.atan2(world[1], world[0]);
-      const density = sampleDensity(values, result.grid.density_shape, latitude, longitude);
-      const color = VIRIDIS_LUT[Math.round(255 * clamp((density - low) * inverseRange, 0, 1))];
-      const shade = 0.66 + 0.34 * Math.pow(depth, 0.55);
-      pixels[offset] = Math.round(color[0] * shade);
-      pixels[offset + 1] = Math.round(color[1] * shade);
-      pixels[offset + 2] = Math.round(color[2] * shade);
-      pixels[offset + 3] = 255;
-    }
-  }
-  context.putImageData(image, 0, 0);
-  drawGraticule(context, geometry, basis);
-  if (elements.contourToggle.checked) {
-    drawSigmaContours(context, geometry, basis, result.frames[frame].sigma_contours);
-  }
-  drawTracedTrajectories(context, geometry, basis, result, frame);
-  drawSphereRim(context, geometry);
-}
-
 function drawArrow(context, startX, startY, directionX, directionY, length, color, width) {
   const norm = Math.hypot(directionX, directionY);
   if (norm < 1e-7) return;
@@ -488,9 +399,7 @@ function renderField() {
       width,
     );
   }
-  if (elements.contourToggle.checked) {
-    drawSigmaContours(context, geometry, basis, result.frames[frame].sigma_contours);
-  }
+  drawSigmaContours(context, geometry, basis, result.frames[frame].sigma_contours);
   drawTracedTrajectories(context, geometry, basis, result, frame);
   drawSphereRim(context, geometry);
 }
@@ -500,7 +409,6 @@ function requestRender() {
   view.renderPending = true;
   window.requestAnimationFrame(() => {
     view.renderPending = false;
-    renderDensity();
     renderField();
   });
 }
@@ -648,13 +556,6 @@ function populateResult(result) {
   elements.stageSlider.max = String(lastStage);
   elements.stageTotal.textContent = ` / ${lastStage}`;
   elements.stageEndLabel.textContent = String(lastStage);
-  elements.densityDomain.textContent = `${result.scales.log_density[0].toFixed(1)} … ${result.scales.log_density[1].toFixed(1)}`;
-  const densityCount = result.sampling.density_particles;
-  const totalCount = result.sampling.samples;
-  const tracedCount = result.sampling.traced_particles;
-  elements.densitySampleNote.textContent = densityCount === totalCount
-    ? `${tracedCount.toLocaleString()} traced paths · contours and KDE use all ${totalCount.toLocaleString()} particles`
-    : `${tracedCount.toLocaleString()} traced paths · contours use all ${totalCount.toLocaleString()} · KDE uses ${densityCount.toLocaleString()}`;
   elements.speedDomain.textContent = `${result.scales.field_speed[1].toFixed(2)} rad / s`;
   const coordinate = result.endpoint.coordinate;
   const latitude = `${Math.abs(coordinate.latitude).toFixed(2)}°${coordinate.latitude >= 0 ? "N" : "S"}`;
@@ -693,7 +594,6 @@ elements.form.addEventListener("submit", async (event) => {
         steps: Number(elements.steps.value),
         guidance_scale: Number(elements.guidance.value),
         seed: Number(elements.seed.value),
-        kde_concentration: Number(elements.concentration.value),
       }),
     });
     const payload = await response.json();
@@ -722,20 +622,16 @@ elements.dropZone.addEventListener("drop", (event) => {
   elements.dropZone.classList.remove("dragging");
   acceptImage(event.dataTransfer.files[0]);
 });
-elements.concentration.addEventListener("input", () => { elements.concentrationOutput.textContent = elements.concentration.value; });
 elements.samples.addEventListener("input", syncTracedParticleLimit);
 elements.refreshCheckpoints.addEventListener("click", loadCheckpoints);
 elements.stageSlider.addEventListener("input", () => { stopPlayback(); setFrame(Number(elements.stageSlider.value)); });
 elements.playButton.addEventListener("click", togglePlayback);
-elements.contourToggle.addEventListener("change", requestRender);
-attachRotation(elements.densityCanvas);
 attachRotation(elements.fieldCanvas);
 
 const resizeObserver = new ResizeObserver(() => {
   enforceZoomLimit();
   requestRender();
 });
-resizeObserver.observe(elements.densityCanvas);
 resizeObserver.observe(elements.fieldCanvas);
 window.addEventListener("keydown", (event) => {
   if (!view.result || event.target.matches("input")) return;
