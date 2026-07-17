@@ -51,13 +51,14 @@ const view = {
   streamlinesDirty: true,
   fieldSurfaceCanvas: document.createElement("canvas"),
   fieldSurfaceDirty: true,
-  streamlineTime: 0,
+  fieldParticles: [],
   fieldAnimationHandle: null,
   fieldAnimationTime: null,
 };
 
 const STREAMLINE_STEPS = 16;
 const STREAMLINE_FADE_BINS = 4;
+const FIELD_PARTICLE_TRAIL_POINTS = 10;
 const VIRIDIS = [
   [0, [68, 1, 84]],
   [0.25, [59, 82, 139]],
@@ -292,7 +293,6 @@ function rebuildStreamlines(geometry, basis) {
     return;
   }
   const fieldShape = view.result.grid.field_shape;
-  const speedHigh = view.result.scales.field_speed[1];
   const spacing = clamp(Math.round(Math.min(geometry.width, geometry.height) / 27), 22, 30);
   const angularStep = clamp(2.4 / geometry.radius, 0.0018, 0.025);
   const streamlines = [];
@@ -315,17 +315,84 @@ function rebuildStreamlines(geometry, basis) {
         ...forward,
       ];
       if (points.length < 3) continue;
-      const averageSpeed = points.reduce((sum, point) => sum + point.speed, 0) / points.length;
-      streamlines.push({
-        points,
-        normalizedSpeed: clamp(averageSpeed / Math.max(speedHigh, 1e-8), 0, 1),
-        phaseOffset: ((screenX / spacing) * 0.61803398875 + row * 0.38196601125) % 1,
-      });
+      streamlines.push({ points });
     }
     row += 1;
   }
   view.streamlines = streamlines;
   view.streamlinesDirty = false;
+}
+
+function visibleFieldParticlePosition(geometry, basis) {
+  const limitX = Math.min(0.97, (geometry.width / 2 - 4) / geometry.radius);
+  const limitY = Math.min(0.97, (geometry.height / 2 - 4) / geometry.radius);
+  let x;
+  let y;
+  do {
+    x = (2 * Math.random() - 1) * limitX;
+    y = (2 * Math.random() - 1) * limitY;
+  } while (x * x + y * y >= 0.94);
+  return cameraToWorld([x, y, Math.sqrt(1 - x * x - y * y)], basis);
+}
+
+function spawnFieldParticle(particle, geometry, basis, staggerAge = false) {
+  particle.position = visibleFieldParticlePosition(geometry, basis);
+  particle.lifetime = 2 + 3 * Math.random();
+  particle.age = staggerAge ? particle.lifetime * Math.random() : 0;
+  particle.trail = [[...particle.position]];
+}
+
+function ensureFieldParticles(geometry, basis) {
+  const targetCount = clamp(Math.round(geometry.width * geometry.height / 1800), 220, 480);
+  while (view.fieldParticles.length < targetCount) {
+    const particle = {};
+    spawnFieldParticle(particle, geometry, basis, true);
+    view.fieldParticles.push(particle);
+  }
+  if (view.fieldParticles.length > targetCount) view.fieldParticles.length = targetCount;
+}
+
+function updateFieldParticles(deltaSeconds) {
+  if (!view.result) return;
+  const frame = view.result.frames[view.frame];
+  if (!frame.field) return;
+  const geometry = canvasGeometry(elements.fieldCanvas);
+  const basis = orientation();
+  const speedHigh = view.result.scales.field_speed[1];
+  ensureFieldParticles(geometry, basis);
+
+  for (const particle of view.fieldParticles) {
+    particle.age += deltaSeconds;
+    if (particle.age >= particle.lifetime) {
+      spawnFieldParticle(particle, geometry, basis);
+      continue;
+    }
+    const sample = interpolateField(particle.position, view.result.grid.field_shape, frame.field);
+    const normalizedSpeed = sample.speed / Math.max(speedHigh, 1e-8);
+    const next = sphericalStreamlineStep(
+      particle.position,
+      sample.velocity,
+      sample.speed,
+      deltaSeconds * 0.7 * Math.min(normalizedSpeed, 3),
+      1,
+    );
+    if (next) particle.position = next;
+    particle.trail.push([...particle.position]);
+    if (particle.trail.length > FIELD_PARTICLE_TRAIL_POINTS) particle.trail.shift();
+
+    const camera = worldToCamera(particle.position, basis);
+    const x = geometry.centerX + camera[0] * geometry.radius;
+    const y = geometry.centerY - camera[1] * geometry.radius;
+    if (
+      camera[2] <= 0.01
+      || x < -4
+      || x > geometry.width + 4
+      || y < -4
+      || y > geometry.height + 4
+    ) {
+      spawnFieldParticle(particle, geometry, basis);
+    }
+  }
 }
 
 function drawGraticule(context, geometry, basis, color = "rgba(225, 225, 225, 0.14)") {
@@ -551,19 +618,24 @@ function drawStreamlines(context, geometry, basis) {
     }
   }
 
-  for (let pulseTail = 3; pulseTail >= 0; pulseTail -= 1) {
+  context.restore();
+}
+
+function drawFieldParticles(context, geometry, basis) {
+  context.save();
+  context.lineCap = "round";
+  for (
+    let distanceFromHead = FIELD_PARTICLE_TRAIL_POINTS - 2;
+    distanceFromHead >= 0;
+    distanceFromHead -= 1
+  ) {
     context.beginPath();
-    let hasPulses = false;
-    for (const streamline of view.streamlines) {
-      const phase = (
-        streamline.phaseOffset
-        + view.streamlineTime * (0.12 + 0.34 * streamline.normalizedSpeed)
-      ) % 1;
-      const headIndex = 1 + Math.floor(phase * (streamline.points.length - 1));
-      const index = headIndex - pulseTail;
-      if (index < 1 || index >= streamline.points.length) continue;
-      const startCamera = worldToCamera(streamline.points[index - 1].position, basis);
-      const endCamera = worldToCamera(streamline.points[index].position, basis);
+    let hasSegments = false;
+    for (const particle of view.fieldParticles) {
+      const endIndex = particle.trail.length - 1 - distanceFromHead;
+      if (endIndex < 1) continue;
+      const startCamera = worldToCamera(particle.trail[endIndex - 1], basis);
+      const endCamera = worldToCamera(particle.trail[endIndex], basis);
       if (startCamera[2] <= 0 || endCamera[2] <= 0) continue;
       context.moveTo(
         geometry.centerX + startCamera[0] * geometry.radius,
@@ -573,17 +645,37 @@ function drawStreamlines(context, geometry, basis) {
         geometry.centerX + endCamera[0] * geometry.radius,
         geometry.centerY - endCamera[1] * geometry.radius,
       );
-      hasPulses = true;
+      hasSegments = true;
     }
-    if (hasPulses) {
-      const alpha = 0.25 + 0.2 * (3 - pulseTail);
-      context.strokeStyle = `rgba(15, 15, 15, ${Math.min(1, alpha + 0.15)})`;
-      context.lineWidth = Math.max(2.7, geometry.width / 310);
+    if (hasSegments) {
+      const progress = 1 - distanceFromHead / (FIELD_PARTICLE_TRAIL_POINTS - 1);
+      context.strokeStyle = `rgba(12, 12, 12, ${0.18 + 0.55 * progress})`;
+      context.lineWidth = Math.max(2.2, geometry.width / 360);
       context.stroke();
-      context.strokeStyle = `rgba(235, 235, 235, ${alpha})`;
-      context.lineWidth = Math.max(1.25, geometry.width / 560);
+      context.strokeStyle = `rgba(235, 235, 235, ${0.12 + 0.72 * progress * progress})`;
+      context.lineWidth = Math.max(0.9, geometry.width / 720);
       context.stroke();
     }
+  }
+
+  context.beginPath();
+  let hasHeads = false;
+  const radius = Math.max(1.1, geometry.width / 680);
+  for (const particle of view.fieldParticles) {
+    const camera = worldToCamera(particle.position, basis);
+    if (camera[2] <= 0) continue;
+    const x = geometry.centerX + camera[0] * geometry.radius;
+    const y = geometry.centerY - camera[1] * geometry.radius;
+    context.moveTo(x + radius, y);
+    context.arc(x, y, radius, 0, 2 * Math.PI);
+    hasHeads = true;
+  }
+  if (hasHeads) {
+    context.fillStyle = "#ebebeb";
+    context.strokeStyle = "rgba(10, 10, 10, 0.9)";
+    context.lineWidth = Math.max(0.8, geometry.width / 900);
+    context.fill();
+    context.stroke();
   }
   context.restore();
 }
@@ -622,6 +714,7 @@ function renderField() {
 
   if (view.streamlinesDirty) rebuildStreamlines(geometry, basis);
   drawStreamlines(context, geometry, basis);
+  drawFieldParticles(context, geometry, basis);
   drawSigmaContours(context, geometry, basis, result.frames[frame].sigma_contours);
   drawTracedTrajectories(context, geometry, basis, result, frame);
   drawSphereRim(context, geometry);
@@ -642,7 +735,7 @@ function animateField(timestamp) {
   view.fieldAnimationTime = timestamp;
   if (view.result) {
     if (view.result.frames[view.frame].field) {
-      view.streamlineTime += deltaSeconds;
+      updateFieldParticles(deltaSeconds);
       renderField();
     }
   }
@@ -657,7 +750,7 @@ function setFrame(index) {
   elements.stageNumber.textContent = String(view.frame).padStart(2, "0");
   elements.timeValue.textContent = frame.time.toFixed(3);
   elements.fieldDescription.textContent = frame.field
-    ? "Sphere color + pulse speed: field magnitude · gray streamlines and contours"
+    ? "Sphere color + particle speed: field magnitude · persistent gray particles"
     : "Endpoint state · no outgoing vector field is evaluated at s = 1";
   view.streamlinesDirty = true;
   view.fieldSurfaceDirty = true;
@@ -802,7 +895,7 @@ function populateResult(result) {
   view.streamlines = [];
   view.streamlinesDirty = true;
   view.fieldSurfaceDirty = true;
-  view.streamlineTime = 0;
+  view.fieldParticles = [];
   view.fieldAnimationTime = null;
   elements.emptyState.hidden = true;
   elements.visualization.hidden = false;
