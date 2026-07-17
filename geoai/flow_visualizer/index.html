@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071319">
+  <title>Flow Atlas | Spherical Flow Inspector</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="masthead">
+      <a class="wordmark" href="/" aria-label="Flow Atlas home">
+        <span class="wordmark-index">S² / 01</span>
+        <span>FLOW ATLAS</span>
+      </a>
+      <p class="masthead-note">Image-conditioned Riemannian flow matching</p>
+      <div class="server-state"><span class="status-dot"></span><span id="device-label">Connecting</span></div>
+    </header>
+
+    <aside class="control-rail">
+      <form id="flow-form">
+        <section class="control-section">
+          <div class="section-heading">
+            <span>01</span>
+            <h2>Checkpoint</h2>
+          </div>
+          <label for="checkpoint">Repository path</label>
+          <div class="checkpoint-row">
+            <input id="checkpoint" name="checkpoint" list="checkpoint-list" autocomplete="off" placeholder="artifacts/.../best-flow.pt" required>
+            <button id="refresh-checkpoints" class="icon-button" type="button" title="Rescan checkpoints" aria-label="Rescan checkpoints">↻</button>
+          </div>
+          <datalist id="checkpoint-list"></datalist>
+          <p id="checkpoint-count" class="field-note">Scanning repository...</p>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <span>02</span>
+            <h2>Condition</h2>
+          </div>
+          <input id="image-input" type="file" accept="image/*" hidden>
+          <button id="drop-zone" class="drop-zone" type="button">
+            <img id="image-preview" alt="Uploaded condition preview">
+            <span class="drop-copy">
+              <strong>Drop image / browse</strong>
+              <small>PNG, JPEG, or WebP · 16 MB max</small>
+            </span>
+          </button>
+        </section>
+
+        <section class="control-section parameters">
+          <div class="section-heading">
+            <span>03</span>
+            <h2>Integration</h2>
+          </div>
+          <div class="parameter-grid">
+            <label>Test particles<input id="samples" type="number" min="16" max="65536" step="16" value="2048"></label>
+            <label>Traced particles<input id="traced-particles" type="number" min="1" max="2048" step="1" value="1"></label>
+            <label>Steps<input id="steps" type="number" min="1" max="100" value="32"></label>
+            <label>Guidance<input id="guidance" type="number" min="-10" max="10" step="0.1" value="1.0"></label>
+            <label>Seed<input id="seed" type="number" step="1" value="7"></label>
+          </div>
+          <label for="concentration" class="range-label">
+            <span>KDE concentration</span><output id="concentration-output">40</output>
+          </label>
+          <input id="concentration" class="compact-range" type="range" min="5" max="120" step="1" value="40">
+          <p class="field-note">Traced particles includes the orange medoid; additional traces are gray.</p>
+        </section>
+
+        <button id="run-button" class="run-button" type="submit">
+          <span>Generate flow</span>
+          <span class="run-arrow">→</span>
+        </button>
+        <div id="request-status" class="request-status" role="status" aria-live="polite"></div>
+      </form>
+      <p class="method-note"><strong>Density is empirical.</strong> The model predicts tangent velocity, not likelihood. This view uses a normalized von Mises-Fisher KDE over transported particles.</p>
+    </aside>
+
+    <main class="workspace">
+      <section id="empty-state" class="empty-state">
+        <div class="empty-orbit" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <p class="eyebrow">Awaiting inference</p>
+        <h1>Follow a distribution<br>across the Earth.</h1>
+        <p>Load any spherical-flow checkpoint in this repository, condition it on an image, then scrub from uniform noise to the learned endpoint distribution.</p>
+      </section>
+
+      <section id="visualization" class="visualization" hidden>
+        <div class="timeline-head">
+          <div>
+            <p class="eyebrow">Integration time</p>
+            <h1>Step <span id="stage-number">00</span><small id="stage-total"> / 32</small></h1>
+          </div>
+          <div class="time-readout"><span>s</span><strong id="time-value">0.000</strong></div>
+        </div>
+
+        <div class="timeline-controls">
+          <button id="play-button" class="play-button" type="button" aria-label="Play flow">▶</button>
+          <input id="stage-slider" type="range" min="0" max="32" value="0" aria-label="Flow integration step">
+          <span id="stage-end-label">32</span>
+        </div>
+
+        <div class="globe-grid">
+          <article class="globe-panel">
+            <header>
+              <div>
+                <span class="panel-index">A</span>
+                <h2>Empirical density</h2>
+              </div>
+              <label class="toggle"><input id="contour-toggle" type="checkbox" checked><span></span><em>1σ / 2σ / 3σ</em></label>
+            </header>
+            <div class="canvas-wrap">
+              <canvas id="density-canvas" aria-label="Rotatable spherical probability density visualization"></canvas>
+              <span class="axis north">N</span>
+              <span class="drag-hint">drag to rotate · wheel to zoom</span>
+            </div>
+            <footer>
+              <div class="legend-row"><span>log p(x)</span><div class="viridis-bar"></div><span id="density-domain">—</span></div>
+              <p id="density-sample-note">Contours appear when spherical mean and covariance become defined</p>
+            </footer>
+          </article>
+
+          <article class="globe-panel vector-panel">
+            <header>
+              <div>
+                <span class="panel-index">B</span>
+                <h2>Conditioned vector field</h2>
+              </div>
+              <span class="condition-badge">v<sub>θ</sub>(x, s | image)</span>
+            </header>
+            <div class="canvas-wrap">
+              <canvas id="field-canvas" aria-label="Rotatable spherical tangent vector field visualization"></canvas>
+              <span class="axis north">N</span>
+              <span class="drag-hint">views are synchronized</span>
+            </div>
+            <footer>
+              <div class="legend-row"><span>0</span><div class="speed-bar"></div><span id="speed-domain">—</span></div>
+              <p>Gray contours: 1σ / 2σ / 3σ · gray paths: traced particles · orange: medoid</p>
+            </footer>
+          </article>
+        </div>
+
+        <section class="readout-strip">
+          <div><span>Endpoint medoid</span><strong id="coordinate-readout">—</strong></div>
+          <div><span>Median radius</span><strong id="median-readout">—</strong></div>
+          <div><span>P90 radius</span><strong id="p90-readout">—</strong></div>
+          <div><span>Runtime</span><strong id="runtime-readout">—</strong></div>
+          <div class="checkpoint-readout"><span>Loaded model</span><strong id="checkpoint-readout">—</strong></div>
+        </section>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

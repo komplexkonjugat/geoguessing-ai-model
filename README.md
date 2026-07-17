@@ -145,6 +145,26 @@ For the Nordic pipeline, run `bash scripts/train_nordic_spherical_flow.sh`. Its 
 
 The approach is conceptually informed by *Around the World in 80 Timesteps: A Generative Approach to Global Visual Geolocation*. The implementation here is native to this repository and uses its existing coordinate convention, manifests, transforms, and PyTorch CLI style.
 
+### Interactive flow visualizer
+
+Run the local visualizer from the repository root, then open `http://127.0.0.1:8765`:
+
+```bash
+python -m geoai.visualize_spherical_flow --device cuda --open-browser
+```
+
+The checkpoint picker scans the repository for `.pt` and `.pth` files and accepts any path under `--root`. Standard spherical-flow checkpoints and flow arms from the encoder comparison use the same loader and image transform as prediction. C-RADIO checkpoints still require their pinned base model to be present in the local cache.
+
+After an image is uploaded, the tool records every exponential-Euler integration state and displays two synchronized, draggable S2 views. The first is a viridis-colored empirical von Mises-Fisher KDE over transported particles; it is a sample-density estimate, not an exact model likelihood. The second evaluates the actual image-conditioned tangent vector field on an equal-area grid at the selected flow time. Drag either sphere to rotate both, use the mouse wheel to zoom, or play and scrub the shared timeline.
+
+The visualizer supports up to 65,536 test particles and evaluates large ensembles in bounded batches. Integration, spherical covariance contours, and uncertainty radii use every particle. Untraced particles are represented by the density and 1σ, 2σ, and 3σ contour lines rather than individual markers. To keep KDE computation bounded, it uses at most 8,192 evenly spaced particle trajectories. Above 2,048 particles, the endpoint medoid is selected from 1,024 evenly spaced generated candidates while its distance cost is evaluated against the full ensemble.
+
+The sigma lines are tangent-covariance ellipses mapped back onto S2. They are omitted while the directional mean is statistically indistinguishable from uniform noise at the 1% level. After the mean becomes defined, each contour appears independently once its radius is inside the spherical log map's unique region, so 2σ and 3σ may appear later than 1σ.
+
+`Traced particles` controls how many complete paths are drawn and can range from 1 through the total test-particle count. Trace 1 is always the orange medoid trajectory. Additional trajectories are selected deterministically from the full ensemble using the sampling seed and are drawn with gray paths and gray current-position dots. Selecting all test particles traces the complete ensemble and can substantially increase response size and browser rendering time.
+
+The server binds to localhost by default and only loads checkpoints inside `--root`. Checkpoints are deserialized with the repository's existing PyTorch loader, so point `--root` only at trusted local files.
+
 ### Expanded Nordic daemon
 
 The larger Nordic run adds 25 geographically distributed regions, repairs the
