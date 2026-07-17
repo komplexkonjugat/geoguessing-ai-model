@@ -28,6 +28,7 @@ const elements = {
   playButton: document.querySelector("#play-button"),
   fieldCanvas: document.querySelector("#field-canvas"),
   speedDomain: document.querySelector("#speed-domain"),
+  fieldDescription: document.querySelector("#field-description"),
   coordinateReadout: document.querySelector("#coordinate-readout"),
   medianReadout: document.querySelector("#median-readout"),
   p90Readout: document.querySelector("#p90-readout"),
@@ -46,7 +47,24 @@ const view = {
   renderPending: false,
   playing: false,
   playbackHandle: null,
+  streamlines: [],
+  streamlinesDirty: true,
+  fieldSurfaceCanvas: document.createElement("canvas"),
+  fieldSurfaceDirty: true,
+  streamlineTime: 0,
+  fieldAnimationHandle: null,
+  fieldAnimationTime: null,
 };
+
+const STREAMLINE_STEPS = 16;
+const STREAMLINE_FADE_BINS = 4;
+const VIRIDIS = [
+  [0, [68, 1, 84]],
+  [0.25, [59, 82, 139]],
+  [0.5, [33, 145, 140]],
+  [0.75, [94, 201, 98]],
+  [1, [253, 231, 37]],
+];
 
 function clamp(value, low, high) {
   return Math.max(low, Math.min(high, value));
@@ -66,11 +84,7 @@ function interpolateStops(stops, value) {
 }
 
 function fieldColor(value) {
-  return interpolateStops([
-    [0, [126, 200, 195]],
-    [0.55, [216, 209, 124]],
-    [1, [241, 143, 85]],
-  ], value);
+  return interpolateStops(VIRIDIS, value);
 }
 
 function orientation() {
@@ -91,6 +105,14 @@ function dot(first, second) {
 
 function worldToCamera(point, basis) {
   return [dot(point, basis.right), dot(point, basis.up), dot(point, basis.forward)];
+}
+
+function cameraToWorld(point, basis) {
+  return [
+    basis.right[0] * point[0] + basis.up[0] * point[1] + basis.forward[0] * point[2],
+    basis.right[1] * point[0] + basis.up[1] * point[1] + basis.forward[1] * point[2],
+    basis.right[2] * point[0] + basis.up[2] * point[1] + basis.forward[2] * point[2],
+  ];
 }
 
 function maximumAllowedZoom() {
@@ -140,7 +162,173 @@ function canvasGeometry(canvas) {
   return { width, height, centerX: width / 2, centerY: height / 2, radius };
 }
 
-function drawGraticule(context, geometry, basis, color = "rgba(219, 233, 223, 0.14)") {
+function interpolateField(position, fieldShape, field) {
+  const [latitudeCount, longitudeCount] = fieldShape;
+  const latitude = Math.asin(clamp(position[2], -1, 1));
+  const longitude = Math.atan2(position[1], position[0]);
+  const latitudePosition = clamp(
+    (latitude + Math.PI / 2) / Math.PI * (latitudeCount - 1),
+    0,
+    latitudeCount - 1,
+  );
+  let longitudePosition = (longitude + Math.PI) / (2 * Math.PI) * longitudeCount;
+  longitudePosition = ((longitudePosition % longitudeCount) + longitudeCount) % longitudeCount;
+  const latitude0 = Math.floor(latitudePosition);
+  const latitude1 = Math.min(latitude0 + 1, latitudeCount - 1);
+  const longitude0 = Math.floor(longitudePosition);
+  const longitude1 = (longitude0 + 1) % longitudeCount;
+  const latitudeMix = latitudePosition - latitude0;
+  const longitudeMix = longitudePosition - longitude0;
+  const weights = [
+    (1 - latitudeMix) * (1 - longitudeMix),
+    (1 - latitudeMix) * longitudeMix,
+    latitudeMix * (1 - longitudeMix),
+    latitudeMix * longitudeMix,
+  ];
+  const indices = [
+    latitude0 * longitudeCount + longitude0,
+    latitude0 * longitudeCount + longitude1,
+    latitude1 * longitudeCount + longitude0,
+    latitude1 * longitudeCount + longitude1,
+  ];
+  let x = 0;
+  let y = 0;
+  let z = 0;
+  for (let index = 0; index < indices.length; index += 1) {
+    const velocity = field[indices[index]];
+    x += weights[index] * velocity[0];
+    y += weights[index] * velocity[1];
+    z += weights[index] * velocity[2];
+  }
+  const radial = x * position[0] + y * position[1] + z * position[2];
+  x -= radial * position[0];
+  y -= radial * position[1];
+  z -= radial * position[2];
+  return { velocity: [x, y, z], speed: Math.hypot(x, y, z) };
+}
+
+function rebuildFieldSurface(geometry, basis, result) {
+  const frame = result.frames[view.frame];
+  const surface = view.fieldSurfaceCanvas;
+  const scale = Math.min(1, 720 / Math.max(geometry.width, geometry.height));
+  const width = Math.max(1, Math.round(geometry.width * scale));
+  const height = Math.max(1, Math.round(geometry.height * scale));
+  surface.width = width;
+  surface.height = height;
+  const context = surface.getContext("2d");
+  context.clearRect(0, 0, width, height);
+  if (!frame.field) {
+    view.fieldSurfaceDirty = false;
+    return;
+  }
+
+  const image = context.createImageData(width, height);
+  const pixels = image.data;
+  const centerX = width / 2;
+  const centerY = height / 2;
+  const radius = geometry.radius * scale;
+  const radiusSquared = radius * radius;
+  const speedHigh = result.scales.field_speed[1];
+  for (let y = 0; y < height; y += 1) {
+    const sphereY = (centerY - y) / radius;
+    for (let x = 0; x < width; x += 1) {
+      const offset = 4 * (y * width + x);
+      const sphereX = (x - centerX) / radius;
+      const distanceSquared = (x - centerX) ** 2 + (y - centerY) ** 2;
+      if (distanceSquared > radiusSquared) continue;
+      const depth = Math.sqrt(Math.max(0, 1 - sphereX * sphereX - sphereY * sphereY));
+      const world = cameraToWorld([sphereX, sphereY, depth], basis);
+      const sample = interpolateField(world, result.grid.field_shape, frame.field);
+      const color = fieldColor(clamp(sample.speed / Math.max(speedHigh, 1e-8), 0, 1));
+      pixels[offset] = color[0];
+      pixels[offset + 1] = color[1];
+      pixels[offset + 2] = color[2];
+      pixels[offset + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  view.fieldSurfaceDirty = false;
+}
+
+function sphericalStreamlineStep(position, velocity, speed, angle, direction) {
+  if (speed <= 1e-8) return null;
+  const signedAngle = direction * angle;
+  const cosine = Math.cos(signedAngle);
+  const sine = Math.sin(signedAngle);
+  const next = [
+    cosine * position[0] + sine * velocity[0] / speed,
+    cosine * position[1] + sine * velocity[1] / speed,
+    cosine * position[2] + sine * velocity[2] / speed,
+  ];
+  const norm = Math.hypot(next[0], next[1], next[2]);
+  return next.map((value) => value / norm);
+}
+
+function integrateStreamline(seed, direction, angularStep, fieldShape, field) {
+  const points = [];
+  let position = seed;
+  for (let step = 0; step < STREAMLINE_STEPS; step += 1) {
+    const sample = interpolateField(position, fieldShape, field);
+    const next = sphericalStreamlineStep(
+      position,
+      sample.velocity,
+      sample.speed,
+      angularStep,
+      direction,
+    );
+    if (!next) break;
+    points.push({ position: next, speed: sample.speed });
+    position = next;
+  }
+  return points;
+}
+
+function rebuildStreamlines(geometry, basis) {
+  if (!view.result) return;
+  const frame = view.result.frames[view.frame];
+  if (!frame.field) {
+    view.streamlines = [];
+    view.streamlinesDirty = false;
+    return;
+  }
+  const fieldShape = view.result.grid.field_shape;
+  const speedHigh = view.result.scales.field_speed[1];
+  const spacing = clamp(Math.round(Math.min(geometry.width, geometry.height) / 27), 22, 30);
+  const angularStep = clamp(2.4 / geometry.radius, 0.0018, 0.025);
+  const streamlines = [];
+  let row = 0;
+
+  for (let screenY = spacing / 2; screenY < geometry.height; screenY += spacing) {
+    const offset = row % 2 ? spacing / 2 : 0;
+    for (let screenX = spacing / 2 + offset; screenX < geometry.width; screenX += spacing) {
+      const x = (screenX - geometry.centerX) / geometry.radius;
+      const y = (geometry.centerY - screenY) / geometry.radius;
+      if (x * x + y * y >= 0.98) continue;
+      const seed = cameraToWorld([x, y, Math.sqrt(1 - x * x - y * y)], basis);
+      const seedSample = interpolateField(seed, fieldShape, frame.field);
+      if (seedSample.speed <= 1e-8) continue;
+      const backward = integrateStreamline(seed, -1, angularStep, fieldShape, frame.field).reverse();
+      const forward = integrateStreamline(seed, 1, angularStep, fieldShape, frame.field);
+      const points = [
+        ...backward,
+        { position: seed, speed: seedSample.speed },
+        ...forward,
+      ];
+      if (points.length < 3) continue;
+      const averageSpeed = points.reduce((sum, point) => sum + point.speed, 0) / points.length;
+      streamlines.push({
+        points,
+        normalizedSpeed: clamp(averageSpeed / Math.max(speedHigh, 1e-8), 0, 1),
+        phaseOffset: ((screenX / spacing) * 0.61803398875 + row * 0.38196601125) % 1,
+      });
+    }
+    row += 1;
+  }
+  view.streamlines = streamlines;
+  view.streamlinesDirty = false;
+}
+
+function drawGraticule(context, geometry, basis, color = "rgba(225, 225, 225, 0.14)") {
   const { centerX, centerY, radius } = geometry;
   context.save();
   context.strokeStyle = color;
@@ -191,7 +379,7 @@ function drawSphereRim(context, geometry) {
   context.save();
   context.beginPath();
   context.arc(geometry.centerX, geometry.centerY, geometry.radius, 0, 2 * Math.PI);
-  context.strokeStyle = "rgba(219, 233, 223, 0.36)";
+  context.strokeStyle = "rgba(225, 225, 225, 0.36)";
   context.lineWidth = Math.max(1, geometry.width / 650);
   context.stroke();
   context.restore();
@@ -254,7 +442,7 @@ function drawTracedTrajectories(context, geometry, basis, result, frameIndex) {
         }
       }
     }
-    context.strokeStyle = "rgba(196, 207, 203, 0.8)";
+    context.strokeStyle = "rgba(205, 205, 205, 0.8)";
     context.lineWidth = Math.max(1.2, geometry.width / 330);
     context.stroke();
 
@@ -268,7 +456,7 @@ function drawTracedTrajectories(context, geometry, basis, result, frameIndex) {
       context.moveTo(x + dotRadius, y);
       context.arc(x, y, dotRadius, 0, 2 * Math.PI);
     }
-    context.fillStyle = "#d3dcd9";
+    context.fillStyle = "#d8d8d8";
     context.fill();
     context.restore();
   }
@@ -310,39 +498,94 @@ function drawSigmaContours(context, geometry, basis, contours) {
       }
     }
     context.setLineDash(style.dash.map((value) => value * Math.max(1, geometry.width / 700)));
-    context.strokeStyle = `rgba(224, 231, 227, ${style.alpha})`;
+    context.strokeStyle = `rgba(228, 228, 228, ${style.alpha})`;
     context.lineWidth = style.width * Math.max(1, geometry.width / 700);
     context.stroke();
     if (label) {
       context.setLineDash([]);
       context.font = `${Math.max(9, geometry.width / 70)}px ui-monospace, monospace`;
-      context.fillStyle = `rgba(224, 231, 227, ${style.alpha})`;
+      context.fillStyle = `rgba(228, 228, 228, ${style.alpha})`;
       context.fillText(`${index + 1}σ`, label[0] + 4, label[1] - 4);
     }
   }
   context.restore();
 }
 
-function drawArrow(context, startX, startY, directionX, directionY, length, color, width) {
-  const norm = Math.hypot(directionX, directionY);
-  if (norm < 1e-7) return;
-  const ux = directionX / norm;
-  const uy = directionY / norm;
-  const endX = startX + ux * length;
-  const endY = startY + uy * length;
-  const head = Math.max(3.5, width * 2.8);
-  context.beginPath();
-  context.moveTo(startX, startY);
-  context.lineTo(endX, endY);
-  context.moveTo(endX, endY);
-  context.lineTo(endX - ux * head - uy * head * 0.55, endY - uy * head + ux * head * 0.55);
-  context.moveTo(endX, endY);
-  context.lineTo(endX - ux * head + uy * head * 0.55, endY - uy * head - ux * head * 0.55);
-  context.strokeStyle = color;
-  context.lineWidth = width;
+function drawStreamlines(context, geometry, basis) {
+  context.save();
   context.lineCap = "round";
-  context.lineJoin = "round";
-  context.stroke();
+
+  for (let fadeBin = 0; fadeBin < STREAMLINE_FADE_BINS; fadeBin += 1) {
+    context.beginPath();
+    let hasSegments = false;
+    for (const streamline of view.streamlines) {
+      for (let index = 1; index < streamline.points.length; index += 1) {
+        const edgeFade = Math.sin(Math.PI * (index - 0.5) / (streamline.points.length - 1));
+        const segmentFadeBin = Math.min(
+          STREAMLINE_FADE_BINS - 1,
+          Math.floor(edgeFade * STREAMLINE_FADE_BINS),
+        );
+        if (segmentFadeBin !== fadeBin) continue;
+        const startCamera = worldToCamera(streamline.points[index - 1].position, basis);
+        const endCamera = worldToCamera(streamline.points[index].position, basis);
+        if (startCamera[2] <= 0 || endCamera[2] <= 0) continue;
+        context.moveTo(
+          geometry.centerX + startCamera[0] * geometry.radius,
+          geometry.centerY - startCamera[1] * geometry.radius,
+        );
+        context.lineTo(
+          geometry.centerX + endCamera[0] * geometry.radius,
+          geometry.centerY - endCamera[1] * geometry.radius,
+        );
+        hasSegments = true;
+      }
+    }
+    if (hasSegments) {
+      const alpha = 0.1 + 0.09 * fadeBin;
+      context.strokeStyle = `rgba(18, 18, 18, ${alpha * 0.9})`;
+      context.lineWidth = Math.max(1.8, geometry.width / 420);
+      context.stroke();
+      context.strokeStyle = `rgba(225, 225, 225, ${alpha})`;
+      context.lineWidth = Math.max(0.75, geometry.width / 1050);
+      context.stroke();
+    }
+  }
+
+  for (let pulseTail = 3; pulseTail >= 0; pulseTail -= 1) {
+    context.beginPath();
+    let hasPulses = false;
+    for (const streamline of view.streamlines) {
+      const phase = (
+        streamline.phaseOffset
+        + view.streamlineTime * (0.12 + 0.34 * streamline.normalizedSpeed)
+      ) % 1;
+      const headIndex = 1 + Math.floor(phase * (streamline.points.length - 1));
+      const index = headIndex - pulseTail;
+      if (index < 1 || index >= streamline.points.length) continue;
+      const startCamera = worldToCamera(streamline.points[index - 1].position, basis);
+      const endCamera = worldToCamera(streamline.points[index].position, basis);
+      if (startCamera[2] <= 0 || endCamera[2] <= 0) continue;
+      context.moveTo(
+        geometry.centerX + startCamera[0] * geometry.radius,
+        geometry.centerY - startCamera[1] * geometry.radius,
+      );
+      context.lineTo(
+        geometry.centerX + endCamera[0] * geometry.radius,
+        geometry.centerY - endCamera[1] * geometry.radius,
+      );
+      hasPulses = true;
+    }
+    if (hasPulses) {
+      const alpha = 0.25 + 0.2 * (3 - pulseTail);
+      context.strokeStyle = `rgba(15, 15, 15, ${Math.min(1, alpha + 0.15)})`;
+      context.lineWidth = Math.max(2.7, geometry.width / 310);
+      context.stroke();
+      context.strokeStyle = `rgba(235, 235, 235, ${alpha})`;
+      context.lineWidth = Math.max(1.25, geometry.width / 560);
+      context.stroke();
+    }
+  }
+  context.restore();
 }
 
 function renderField() {
@@ -354,51 +597,31 @@ function renderField() {
   const basis = orientation();
   context.clearRect(0, 0, geometry.width, geometry.height);
 
-  const glow = context.createRadialGradient(
-    geometry.centerX - geometry.radius * 0.26,
-    geometry.centerY - geometry.radius * 0.3,
-    geometry.radius * 0.05,
-    geometry.centerX,
-    geometry.centerY,
-    geometry.radius,
-  );
-  glow.addColorStop(0, "#17383d");
-  glow.addColorStop(0.68, "#0b2228");
-  glow.addColorStop(1, "#061216");
-  context.beginPath();
-  context.arc(geometry.centerX, geometry.centerY, geometry.radius, 0, 2 * Math.PI);
-  context.fillStyle = glow;
-  context.fill();
-  drawGraticule(context, geometry, basis, "rgba(174, 204, 191, 0.12)");
-
-  const field = result.frames[frame].field;
-  const speedHigh = result.scales.field_speed[1];
-  const arrows = result.grid.field_points.map((point, index) => {
-    const velocity = field[index];
-    return {
-      base: worldToCamera(point, basis),
-      velocity: worldToCamera(velocity, basis),
-      speed: Math.hypot(velocity[0], velocity[1], velocity[2]),
-    };
-  }).filter((arrow) => arrow.base[2] > 0.06).sort((left, right) => left.base[2] - right.base[2]);
-
-  for (const arrow of arrows) {
-    const scaledSpeed = clamp(arrow.speed / speedHigh, 0, 1);
-    const color = fieldColor(Math.sqrt(scaledSpeed));
-    const alpha = 0.34 + 0.66 * arrow.base[2];
-    const length = geometry.radius * (0.024 + 0.075 * Math.sqrt(scaledSpeed));
-    const width = Math.max(0.75, geometry.width / 620) * (0.75 + 0.75 * Math.sqrt(scaledSpeed));
-    drawArrow(
-      context,
-      geometry.centerX + arrow.base[0] * geometry.radius,
-      geometry.centerY - arrow.base[1] * geometry.radius,
-      arrow.velocity[0],
-      -arrow.velocity[1],
-      length,
-      `rgba(${color[0]}, ${color[1]}, ${color[2]}, ${alpha})`,
-      width,
+  if (result.frames[frame].field) {
+    if (view.fieldSurfaceDirty) rebuildFieldSurface(geometry, basis, result);
+    context.imageSmoothingEnabled = true;
+    context.drawImage(view.fieldSurfaceCanvas, 0, 0, geometry.width, geometry.height);
+  } else {
+    const endpointGray = context.createRadialGradient(
+      geometry.centerX - geometry.radius * 0.26,
+      geometry.centerY - geometry.radius * 0.3,
+      geometry.radius * 0.05,
+      geometry.centerX,
+      geometry.centerY,
+      geometry.radius,
     );
+    endpointGray.addColorStop(0, "#8a8a8a");
+    endpointGray.addColorStop(0.68, "#6f6f6f");
+    endpointGray.addColorStop(1, "#535353");
+    context.beginPath();
+    context.arc(geometry.centerX, geometry.centerY, geometry.radius, 0, 2 * Math.PI);
+    context.fillStyle = endpointGray;
+    context.fill();
   }
+  drawGraticule(context, geometry, basis, "rgba(212, 212, 212, 0.12)");
+
+  if (view.streamlinesDirty) rebuildStreamlines(geometry, basis);
+  drawStreamlines(context, geometry, basis);
   drawSigmaContours(context, geometry, basis, result.frames[frame].sigma_contours);
   drawTracedTrajectories(context, geometry, basis, result, frame);
   drawSphereRim(context, geometry);
@@ -413,6 +636,19 @@ function requestRender() {
   });
 }
 
+function animateField(timestamp) {
+  if (view.fieldAnimationTime === null) view.fieldAnimationTime = timestamp;
+  const deltaSeconds = Math.min(0.05, Math.max(0, (timestamp - view.fieldAnimationTime) / 1000));
+  view.fieldAnimationTime = timestamp;
+  if (view.result) {
+    if (view.result.frames[view.frame].field) {
+      view.streamlineTime += deltaSeconds;
+      renderField();
+    }
+  }
+  view.fieldAnimationHandle = window.requestAnimationFrame(animateField);
+}
+
 function setFrame(index) {
   if (!view.result) return;
   view.frame = clamp(Math.round(index), 0, view.result.frames.length - 1);
@@ -420,6 +656,11 @@ function setFrame(index) {
   elements.stageSlider.value = String(view.frame);
   elements.stageNumber.textContent = String(view.frame).padStart(2, "0");
   elements.timeValue.textContent = frame.time.toFixed(3);
+  elements.fieldDescription.textContent = frame.field
+    ? "Sphere color + pulse speed: field magnitude · gray streamlines and contours"
+    : "Endpoint state · no outgoing vector field is evaluated at s = 1";
+  view.streamlinesDirty = true;
+  view.fieldSurfaceDirty = true;
   enforceZoomLimit();
   requestRender();
 }
@@ -468,10 +709,16 @@ function attachRotation(canvas) {
     view.yaw -= dx * radiansPerPixel;
     view.pitch = clamp(view.pitch + dy * radiansPerPixel, -1.48, 1.48);
     enforceZoomLimit();
+    view.fieldSurfaceDirty = true;
     requestRender();
   });
   const endDrag = (event) => {
-    if (view.dragging && view.dragging.pointerId === event.pointerId) view.dragging = null;
+    if (view.dragging && view.dragging.pointerId === event.pointerId) {
+      view.dragging = null;
+      view.streamlinesDirty = true;
+      view.fieldSurfaceDirty = true;
+      requestRender();
+    }
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
@@ -481,6 +728,8 @@ function attachRotation(canvas) {
     if (Number.isFinite(nextZoom)) {
       view.zoom = Math.max(0.05, Math.min(nextZoom, maximumAllowedZoom()));
     }
+    view.streamlinesDirty = true;
+    view.fieldSurfaceDirty = true;
     requestRender();
   }, { passive: false });
 }
@@ -550,6 +799,11 @@ function syncTracedParticleLimit() {
 function populateResult(result) {
   view.result = result;
   view.frame = 0;
+  view.streamlines = [];
+  view.streamlinesDirty = true;
+  view.fieldSurfaceDirty = true;
+  view.streamlineTime = 0;
+  view.fieldAnimationTime = null;
   elements.emptyState.hidden = true;
   elements.visualization.hidden = false;
   const lastStage = result.frames.length - 1;
@@ -630,6 +884,8 @@ attachRotation(elements.fieldCanvas);
 
 const resizeObserver = new ResizeObserver(() => {
   enforceZoomLimit();
+  view.streamlinesDirty = true;
+  view.fieldSurfaceDirty = true;
   requestRender();
 });
 resizeObserver.observe(elements.fieldCanvas);
@@ -643,3 +899,4 @@ window.addEventListener("keydown", (event) => {
 checkHealth();
 loadCheckpoints();
 syncTracedParticleLimit();
+view.fieldAnimationHandle = window.requestAnimationFrame(animateField);

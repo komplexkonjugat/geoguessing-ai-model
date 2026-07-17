@@ -155,7 +155,7 @@ python -m geoai.visualize_spherical_flow --device cuda --open-browser
 
 The checkpoint picker scans the repository for `.pt` and `.pth` files and accepts any path under `--root`. Standard spherical-flow checkpoints and flow arms from the encoder comparison use the same loader and image transform as prediction. C-RADIO checkpoints still require their pinned base model to be present in the local cache.
 
-After an image is uploaded, the tool records every exponential-Euler integration state and displays the actual image-conditioned tangent vector field on a draggable S2 view at the selected flow time. Drag the sphere to rotate it, use the mouse wheel to zoom, or play and scrub the timeline.
+After an image is uploaded, the tool records every exponential-Euler integration state and displays the actual image-conditioned tangent vector field on a draggable S2 view at the selected flow time. Viridis sphere color encodes field magnitude. Persistent gray, view-adaptive streamlines are integrated in both directions, while bright gray pulses move in the field direction at a magnitude-dependent speed. Pulse animation continues at the selected step even when the flow-matching timeline is paused. Drag the sphere to rotate it, use the mouse wheel to zoom, or play and scrub the timeline.
 
 The visualizer supports up to 65,536 test particles and evaluates large ensembles in bounded batches. Integration, spherical covariance contours, and uncertainty radii use every particle. Untraced particles are represented by the 1σ, 2σ, and 3σ contour lines rather than individual markers. Above 2,048 particles, the endpoint medoid is selected from 1,024 evenly spaced generated candidates while its distance cost is evaluated against the full ensemble.
 

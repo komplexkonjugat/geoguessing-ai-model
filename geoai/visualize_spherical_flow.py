@@ -76,6 +76,29 @@ def fibonacci_sphere(count: int, *, device):
     return torch.stack((radius * torch.cos(longitude), radius * torch.sin(longitude), z), dim=-1)
 
 
+def regular_sphere_grid(latitude_count: int, longitude_count: int, *, device):
+    import torch
+
+    if latitude_count < 2 or longitude_count < 2:
+        raise ValueError("sphere grid dimensions must both be at least two")
+    latitude = torch.linspace(-math.pi / 2, math.pi / 2, latitude_count, device=device)
+    longitude = -math.pi + 2.0 * math.pi * torch.arange(
+        longitude_count,
+        device=device,
+        dtype=torch.float32,
+    ) / longitude_count
+    latitudes, longitudes = torch.meshgrid(latitude, longitude, indexing="ij")
+    cosine = torch.cos(latitudes)
+    return torch.stack(
+        (
+            cosine * torch.cos(longitudes),
+            cosine * torch.sin(longitudes),
+            torch.sin(latitudes),
+        ),
+        dim=-1,
+    ).reshape(-1, 3)
+
+
 def _evenly_spaced_indices(total: int, count: int, *, device):
     import torch
 
@@ -236,7 +259,8 @@ def build_flow_visualization(
     guidance_scale: float,
     seed: int,
     traced_particles: int = 16,
-    field_point_count: int = 240,
+    field_latitude_count: int = 36,
+    field_longitude_count: int = 72,
 ) -> dict:
     """Integrate an ensemble and evaluate vector-field snapshots."""
     import torch
@@ -252,23 +276,24 @@ def build_flow_visualization(
         raise ValueError("traced particles must be between 1 and the total particle count")
     if not -10.0 <= guidance_scale <= 10.0 or not math.isfinite(guidance_scale):
         raise ValueError("guidance scale must be finite and between -10 and 10")
-    if not 64 <= field_point_count <= 1024:
-        raise ValueError("field point count must be between 64 and 1024")
+    if not 8 <= field_latitude_count <= 64 or not 16 <= field_longitude_count <= 128:
+        raise ValueError("field grid must be between 8x16 and 64x128")
 
     device = image_features.device
     generator = torch.Generator(device=device).manual_seed(seed)
-    field_points = fibonacci_sphere(field_point_count, device=device)
+    field_points = regular_sphere_grid(
+        field_latitude_count,
+        field_longitude_count,
+        device=device,
+    )
     points = sample_uniform_sphere((samples,), device, torch.float32, generator)
     states = [points]
     fields = []
 
     with torch.inference_mode(), _forward_context(model, device):
-        for stage in range(steps + 1):
+        for stage in range(steps):
             path_time_value = stage / steps
-            if stage < steps:
-                evaluation_points = torch.cat((points, field_points), dim=0)
-            else:
-                evaluation_points = field_points
+            evaluation_points = torch.cat((points, field_points), dim=0)
             velocity_batches = []
             for point_batch in evaluation_points.split(MODEL_EVALUATION_BATCH_SIZE):
                 path_time = torch.full(
@@ -284,13 +309,10 @@ def build_flow_visualization(
             velocity = torch.cat(velocity_batches)
             if not bool(torch.isfinite(velocity).all()):
                 raise RuntimeError(f"Non-finite velocity at integration stage {stage}.")
-            if stage < steps:
-                sample_velocity = velocity[:samples]
-                fields.append(velocity[samples:].float())
-                points = sphere_expmap(points, sample_velocity / steps)
-                states.append(points)
-            else:
-                fields.append(velocity.float())
+            sample_velocity = velocity[:samples]
+            fields.append(velocity[samples:].float())
+            points = sphere_expmap(points, sample_velocity / steps)
+            states.append(points)
 
     state_tensor = torch.stack(states).float()
     field_tensor = torch.stack(fields).float()
@@ -318,7 +340,7 @@ def build_flow_visualization(
             {
                 "stage": stage,
                 "time": stage / steps,
-                "field": field_cpu[stage].tolist(),
+                "field": field_cpu[stage].tolist() if stage < steps else None,
                 "sigma_contours": sigma_contours[stage],
                 "directional_resultant": resultant_lengths[stage],
             }
@@ -333,7 +355,7 @@ def build_flow_visualization(
             "traced_particles": trace_indices.shape[0],
         },
         "grid": {
-            "field_points": field_points.float().cpu().tolist(),
+            "field_shape": [field_latitude_count, field_longitude_count],
         },
         "scales": {
             "field_speed": [0.0, max(speed_high, 1e-8)],

@@ -14,6 +14,7 @@ from geoai.visualize_spherical_flow import (
     decode_image,
     discover_checkpoints,
     fibonacci_sphere,
+    regular_sphere_grid,
     resolve_checkpoint,
     scalable_spherical_medoid,
     spherical_sigma_contours,
@@ -31,6 +32,12 @@ def test_fibonacci_sphere_is_deterministic_and_unit_length():
     assert torch.allclose(first.norm(dim=-1), torch.ones(64), atol=1e-6)
     assert first[:, 2].min() < -0.9
     assert first[:, 2].max() > 0.9
+
+
+def test_regular_sphere_grid_is_unit_length_with_expected_shape():
+    grid = regular_sphere_grid(8, 16, device=torch.device("cpu"))
+    assert grid.shape == (128, 3)
+    assert torch.allclose(grid.norm(dim=-1), torch.ones(128), atol=1e-6)
 
 
 def test_traced_particle_selection_starts_with_medoid_and_is_stable():
@@ -82,12 +89,14 @@ def test_flow_visualization_records_every_state_and_conditioned_field():
         traced_particles=4,
         guidance_scale=1.0,
         seed=13,
-        field_point_count=64,
+        field_latitude_count=8,
+        field_longitude_count=16,
     )
 
     assert len(result["frames"]) == 3
-    assert len(result["grid"]["field_points"]) == 64
-    assert len(result["frames"][0]["field"]) == 64
+    assert result["grid"]["field_shape"] == [8, 16]
+    assert len(result["frames"][0]["field"]) == 128
+    assert result["frames"][-1]["field"] is None
     assert "particles" not in result["frames"][0]
     assert len(result["frames"][0]["sigma_contours"]) == 3
     assert result["frames"][0]["time"] == 0.0
@@ -115,7 +124,8 @@ def test_flow_visualization_supports_more_than_old_particle_limit():
         steps=1,
         guidance_scale=1.0,
         seed=19,
-        field_point_count=64,
+        field_latitude_count=8,
+        field_longitude_count=16,
     )
 
     assert result["sampling"]["samples"] == 2050
