@@ -19,9 +19,13 @@ test = ["pytest>=8.0"]
 
 [project.scripts]
 geoai = "geoai.cli:main"
+geoai-flow-visualizer = "geoai.visualize_spherical_flow:main"
 
 [tool.setuptools.packages.find]
 include = ["geoai*"]
+
+[tool.setuptools.package-data]
+geoai = ["flow_visualizer/*.html", "flow_visualizer/*.css", "flow_visualizer/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

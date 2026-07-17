@@ -9,6 +9,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import mercantile
 import requests
+from google.protobuf.message import DecodeError
 from vt2geojson.tools import vt_bytes_to_geojson
 
 from .manifest import ImageRecord
@@ -22,6 +23,10 @@ RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 MAX_BBOX_AREA = 0.001
 DEFAULT_TIMEOUT_SECONDS = 60
 IMAGE_TILE_ZOOM = 14
+TILE_REDIRECT_RETRY_SECONDS = (30, 60, 120)
+GRAPH_DISCOVERY_MAX_BBOX_AREA = 0.0001
+GRAPH_DISCOVERY_LIMIT = 100
+GRAPH_DISCOVERY_PAUSE_SECONDS = 0.25
 
 
 class MapillaryRequestError(RuntimeError):
@@ -33,6 +38,10 @@ class MapillaryRequestError(RuntimeError):
 
 class MapillaryTransportError(RuntimeError):
     """A network failure after all bounded retry attempts."""
+
+
+class MapillaryAuthenticationError(RuntimeError):
+    """The API redirected an authenticated request to an interactive login."""
 
 
 def parse_bbox(value: str) -> tuple[float, float, float, float]:
@@ -143,12 +152,22 @@ def _request(
     last_error: requests.RequestException | None = None
     for attempt in range(4):
         try:
-            response = session.get(redact_access_token(url), params=params, timeout=timeout_seconds)
+            response = session.get(
+                redact_access_token(url),
+                params=params,
+                timeout=timeout_seconds,
+                allow_redirects=False,
+            )
         except (requests.Timeout, requests.ConnectionError) as error:
             last_error = error
             if attempt < 3:
                 time.sleep(2**attempt)
             continue
+        if 300 <= response.status_code < 400:
+            raise MapillaryAuthenticationError(
+                f"Mapillary {request_name} redirected to login; the access token is not accepted "
+                "by this endpoint."
+            )
         if response.status_code not in RETRYABLE_STATUS_CODES:
             break
         if attempt < 3:
@@ -163,6 +182,112 @@ def _request(
         body = response.text[:500].replace(token, "[REDACTED]")
         raise MapillaryRequestError(request_name, response.status_code, body)
     return response
+
+
+def _request_vector_tile(
+    session: requests.Session,
+    url: str,
+    token: str,
+    timeout_seconds: float,
+    tile: mercantile.Tile,
+) -> dict:
+    """Fetch and decode a tile, retrying successful responses with invalid protobuf bodies."""
+    last_error = None
+    for attempt in range(4):
+        try:
+            response = _request(
+                session,
+                url,
+                token,
+                timeout_seconds,
+                params={"access_token": token},
+                request_name="vector-tile discovery",
+            )
+        except MapillaryAuthenticationError as error:
+            last_error = error
+            if attempt < 3:
+                time.sleep(TILE_REDIRECT_RETRY_SECONDS[attempt])
+            continue
+        try:
+            return vt_bytes_to_geojson(
+                response.content, tile.x, tile.y, tile.z, layer="image"
+            )
+        except DecodeError as error:
+            last_error = error
+            if attempt < 3:
+                time.sleep(2**attempt)
+    if isinstance(last_error, MapillaryAuthenticationError):
+        raise MapillaryAuthenticationError(
+            f"Mapillary vector tile {tile.x}/{tile.y}/{tile.z} repeatedly redirected to login "
+            "after cooldown retries; tile access is unavailable."
+        ) from last_error
+    raise MapillaryTransportError(
+        f"Mapillary vector tile {tile.x}/{tile.y}/{tile.z} returned invalid data after 4 attempts."
+    ) from last_error
+
+
+def _discover_images_graph(
+    session: requests.Session,
+    token: str,
+    bbox: str,
+    max_images: int,
+    timeout_seconds: float,
+) -> list[ImageRecord]:
+    """Discover images through bounded Graph searches when vector tiles are unavailable."""
+    cells = tile_bboxes(bbox, GRAPH_DISCOVERY_MAX_BBOX_AREA)
+    print(f"falling back to Mapillary Graph discovery across {len(cells)} bounding boxes")
+    candidates: dict[str, ImageRecord] = {}
+    skipped_cells = 0
+    for cell_number, cell in enumerate(cells, start=1):
+        after = None
+        while True:
+            params = {
+                "access_token": token,
+                "bbox": cell,
+                "limit": GRAPH_DISCOVERY_LIMIT,
+                "fields": FIELDS,
+            }
+            if after:
+                params["after"] = after
+            try:
+                response = _request(
+                    session,
+                    f"{GRAPH_URL}/images",
+                    token,
+                    timeout_seconds,
+                    params=params,
+                    request_name="Graph image discovery",
+                )
+            except (MapillaryRequestError, MapillaryTransportError) as error:
+                skipped_cells += 1
+                if skipped_cells <= 3:
+                    print(f"skipping unavailable Graph discovery cell {cell}: {error}")
+                break
+            payload = response.json()
+            for item in payload.get("data", []):
+                record = _record(item)
+                if record:
+                    candidates.setdefault(record.image_id, record)
+            cursors = (payload.get("paging") or {}).get("cursors") or {}
+            after = cursors.get("after")
+            if not after:
+                break
+            time.sleep(GRAPH_DISCOVERY_PAUSE_SECONDS)
+        if cell_number % 250 == 0 or cell_number == len(cells):
+            print(
+                f"searched {cell_number}/{len(cells)} Graph discovery cells; "
+                f"found {len(candidates)} unique images"
+            )
+        if cell_number < len(cells):
+            time.sleep(GRAPH_DISCOVERY_PAUSE_SECONDS)
+
+    selected = sorted(
+        candidates.values(),
+        key=lambda record: hashlib.sha256(record.image_id.encode("utf-8")).digest(),
+    )[:max_images]
+    if skipped_cells:
+        print(f"skipped {skipped_cells} unavailable Graph discovery cells")
+    return selected
 
 
 def discover_images(
@@ -188,20 +313,23 @@ def discover_images(
     for number, tile in enumerate(tiles, start=1):
         url = VECTOR_TILE_URL.format(z=tile.z, x=tile.x, y=tile.y)
         try:
-            response = _request(
+            geojson = _request_vector_tile(
                 session,
                 url,
                 token,
                 timeout_seconds,
-                params={"access_token": token},
-                request_name="vector-tile discovery",
+                tile,
+            )
+        except MapillaryAuthenticationError as error:
+            print(f"vector-tile discovery unavailable: {error}")
+            return _discover_images_graph(
+                session, token, bbox, max_images, timeout_seconds
             )
         except (MapillaryRequestError, MapillaryTransportError) as error:
             skipped_tiles += 1
             if skipped_tiles <= 3:
                 print(f"skipping unavailable vector tile {tile.x}/{tile.y}: {error}")
             continue
-        geojson = vt_bytes_to_geojson(response.content, tile.x, tile.y, tile.z, layer="image")
         for feature in geojson.get("features", []):
             candidate = _tile_feature_record(feature, bounds)
             if candidate:
@@ -230,25 +358,28 @@ def hydrate_images(
     session.headers["Authorization"] = f"OAuth {token}"
     total = completed_count + len(candidates)
     for number, candidate in enumerate(candidates, start=1):
-        try:
-            response = _request(
-                session, f"{GRAPH_URL}/{candidate.image_id}", token, timeout_seconds,
-                params={"fields": FIELDS}, request_name="image metadata"
-            )
-        except MapillaryRequestError as error:
-            if error.status_code in {400, 404}:
-                print(f"skipping unavailable Mapillary image {candidate.image_id}")
+        if candidate.image_url:
+            record = candidate
+        else:
+            try:
+                response = _request(
+                    session, f"{GRAPH_URL}/{candidate.image_id}", token, timeout_seconds,
+                    params={"fields": FIELDS}, request_name="image metadata"
+                )
+            except MapillaryRequestError as error:
+                if error.status_code in {400, 404}:
+                    print(f"skipping unavailable Mapillary image {candidate.image_id}")
+                    continue
+                raise
+            except MapillaryTransportError as error:
+                print(f"skipping image {candidate.image_id} after network retries: {error}")
                 continue
-            raise
-        except MapillaryTransportError as error:
-            print(f"skipping image {candidate.image_id} after network retries: {error}")
-            continue
-        record = _record(response.json())
+            record = _record(response.json())
         if record:
             yield record
         if number % 100 == 0 or number == len(candidates):
             print(f"hydrated {completed_count + number}/{total} selected image IDs")
-        if number < len(candidates):
+        if number < len(candidates) and not candidate.image_url:
             time.sleep(pause_seconds)
 
 

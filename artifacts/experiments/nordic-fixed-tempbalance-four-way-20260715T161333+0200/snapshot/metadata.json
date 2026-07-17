@@ -1,0 +1,248 @@
+{
+  "created_at": "2026-07-15T16:17:43+02:00",
+  "regions_file": "/home/komplexkonjugat/development/geoguessing-ai-model/configs/nordic-expanded-regions.tsv",
+  "source_regions": [
+    "stockholm",
+    "gothenburg",
+    "malmo",
+    "umea",
+    "oslo",
+    "bergen",
+    "trondheim",
+    "tromso",
+    "copenhagen",
+    "aarhus",
+    "odense",
+    "aalborg",
+    "helsinki",
+    "tampere",
+    "turku",
+    "oulu",
+    "uppsala",
+    "linkoping",
+    "orebro",
+    "sundsvall",
+    "lulea",
+    "kiruna",
+    "visby",
+    "stavanger",
+    "kristiansand",
+    "fredrikstad",
+    "drammen",
+    "lillehammer",
+    "bodo",
+    "narvik",
+    "esbjerg",
+    "randers",
+    "roskilde",
+    "viborg",
+    "ronne",
+    "jyvaskyla",
+    "kuopio"
+  ],
+  "source_manifests": [
+    {
+      "region": "stockholm",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/stockholm/downloaded.jsonl",
+      "rows": 1000
+    },
+    {
+      "region": "gothenburg",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/gothenburg/downloaded.jsonl",
+      "rows": 1000
+    },
+    {
+      "region": "malmo",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/malmo/downloaded.jsonl",
+      "rows": 1498
+    },
+    {
+      "region": "umea",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/umea/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "oslo",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/oslo/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "bergen",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/bergen/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "trondheim",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/trondheim/downloaded.jsonl",
+      "rows": 1496
+    },
+    {
+      "region": "tromso",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/tromso/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "copenhagen",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/copenhagen/downloaded.jsonl",
+      "rows": 1499
+    },
+    {
+      "region": "aarhus",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/aarhus/downloaded.jsonl",
+      "rows": 1499
+    },
+    {
+      "region": "odense",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/odense/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "aalborg",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/aalborg/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "helsinki",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/helsinki/downloaded.jsonl",
+      "rows": 1499
+    },
+    {
+      "region": "tampere",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/tampere/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "turku",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/turku/downloaded.jsonl",
+      "rows": 1465
+    },
+    {
+      "region": "oulu",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/oulu/downloaded.jsonl",
+      "rows": 1495
+    },
+    {
+      "region": "uppsala",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/uppsala/downloaded.jsonl",
+      "rows": 1496
+    },
+    {
+      "region": "linkoping",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/linkoping/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "orebro",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/orebro/downloaded.jsonl",
+      "rows": 1498
+    },
+    {
+      "region": "sundsvall",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/sundsvall/downloaded.jsonl",
+      "rows": 1496
+    },
+    {
+      "region": "lulea",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/lulea/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "kiruna",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/kiruna/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "visby",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/visby/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "stavanger",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/stavanger/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "kristiansand",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/kristiansand/downloaded.jsonl",
+      "rows": 1475
+    },
+    {
+      "region": "fredrikstad",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/fredrikstad/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "drammen",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/drammen/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "lillehammer",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/lillehammer/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "bodo",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/bodo/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "narvik",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/narvik/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "esbjerg",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/esbjerg/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "randers",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/randers/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "roskilde",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/roskilde/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "viborg",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/viborg/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "ronne",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/ronne/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "jyvaskyla",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/jyvaskyla/downloaded.jsonl",
+      "rows": 1500
+    },
+    {
+      "region": "kuopio",
+      "path": "/home/komplexkonjugat/development/geoguessing-ai-model/data/nordic/regions/kuopio/downloaded.jsonl",
+      "rows": 1500
+    }
+  ],
+  "downloaded_rows": 54416,
+  "curated_rows": 23744,
+  "countries": {
+    "SE": 7666,
+    "NO": 6458,
+    "DK": 5412,
+    "FI": 4208
+  },
+  "splits": {
+    "test": 2258,
+    "train": 18875,
+    "validation": 2611
+  },
+  "min_distance_metres": 75.0,
+  "max_per_country": 8000,
+  "cell_degrees": 0.05,
+  "manifest": "spatial.jsonl",
+  "manifest_sha256": "322b27663e45abb2219e821673c6ce2d7b8bc87b133252bb3eade34913e68ac8"
+}

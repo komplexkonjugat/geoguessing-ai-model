@@ -1,0 +1,242 @@
+[
+  {
+    "image_id": "423360795695231",
+    "region": "visby",
+    "actual": {
+      "latitude": 57.605991161338,
+      "longitude": 18.293588765826
+    },
+    "baseline_coordinate": {
+      "latitude": 60.6790500238379,
+      "longitude": 16.716399425002788,
+      "error_km": 353.32366547425175
+    },
+    "scheduled_coordinate": {
+      "latitude": 61.66856673410021,
+      "longitude": 11.901244671884266,
+      "error_km": 576.6535361239086
+    },
+    "baseline_flow": {
+      "latitude": 56.76355265060574,
+      "longitude": 14.080606273977018,
+      "error_km": 270.55019089787254,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 7,
+      "representative_sample": 10,
+      "waypoints": 8,
+      "median_sample_radius_km": 146.00491333007812,
+      "p90_sample_radius_km": 471.1098327636719,
+      "uncertainty_semimajor_km": 247.08163022669385,
+      "uncertainty_semiminor_km": 102.74260588536836
+    },
+    "scheduled_flow": {
+      "latitude": 61.09207895236561,
+      "longitude": 24.523880695814636,
+      "error_km": 523.9671340923433,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 7,
+      "representative_sample": 10,
+      "waypoints": 8,
+      "median_sample_radius_km": 143.24359130859375,
+      "p90_sample_radius_km": 389.41717529296875,
+      "uncertainty_semimajor_km": 169.52233206535195,
+      "uncertainty_semiminor_km": 130.90429509219217
+    }
+  },
+  {
+    "image_id": "501912210963436",
+    "region": "helsinki",
+    "actual": {
+      "latitude": 60.202321977444,
+      "longitude": 24.873586212536
+    },
+    "baseline_coordinate": {
+      "latitude": 61.304869118041296,
+      "longitude": 25.173575441575547,
+      "error_km": 123.67594312136544
+    },
+    "scheduled_coordinate": {
+      "latitude": 60.61335198222753,
+      "longitude": 24.522616507594947,
+      "error_km": 49.601358485680755
+    },
+    "baseline_flow": {
+      "latitude": 60.62624159735003,
+      "longitude": 24.982003709326477,
+      "error_km": 47.512059025288906,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 8,
+      "representative_sample": 10,
+      "waypoints": 8,
+      "median_sample_radius_km": 51.468238830566406,
+      "p90_sample_radius_km": 119.6196060180664,
+      "uncertainty_semimajor_km": 64.29554098639952,
+      "uncertainty_semiminor_km": 31.100215978215726
+    },
+    "scheduled_flow": {
+      "latitude": 59.818273494104496,
+      "longitude": 23.93053171372391,
+      "error_km": 67.60813426810957,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 8,
+      "representative_sample": 15,
+      "waypoints": 8,
+      "median_sample_radius_km": 51.095664978027344,
+      "p90_sample_radius_km": 136.6239776611328,
+      "uncertainty_semimajor_km": 72.44011120258253,
+      "uncertainty_semiminor_km": 39.5722260718984
+    }
+  },
+  {
+    "image_id": "930165454410724",
+    "region": "visby",
+    "actual": {
+      "latitude": 57.641563822574,
+      "longitude": 18.290591394308
+    },
+    "baseline_coordinate": {
+      "latitude": 60.348588703146305,
+      "longitude": 8.788790656485968,
+      "error_km": 621.1241899891038
+    },
+    "scheduled_coordinate": {
+      "latitude": 59.75616109308226,
+      "longitude": 14.103394905143587,
+      "error_km": 337.2246700075897
+    },
+    "baseline_flow": {
+      "latitude": 61.88707653221228,
+      "longitude": 11.09198369488066,
+      "error_km": 620.0300732729662,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 9,
+      "representative_sample": 35,
+      "waypoints": 8,
+      "median_sample_radius_km": 79.76506042480469,
+      "p90_sample_radius_km": 231.0643310546875,
+      "uncertainty_semimajor_km": 145.20330218357688,
+      "uncertainty_semiminor_km": 53.544985191015954
+    },
+    "scheduled_flow": {
+      "latitude": 62.67596136663602,
+      "longitude": 10.390953680603301,
+      "error_km": 709.1924046383641,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 9,
+      "representative_sample": 34,
+      "waypoints": 8,
+      "median_sample_radius_km": 65.61795043945312,
+      "p90_sample_radius_km": 197.36175537109375,
+      "uncertainty_semimajor_km": 102.52393299204154,
+      "uncertainty_semiminor_km": 28.50288188931204
+    }
+  },
+  {
+    "image_id": "291190049333364",
+    "region": "gothenburg",
+    "actual": {
+      "latitude": 57.650941611441,
+      "longitude": 11.969608845696
+    },
+    "baseline_coordinate": {
+      "latitude": 59.731758158369416,
+      "longitude": 11.58105831146762,
+      "error_km": 232.46219208273968
+    },
+    "scheduled_coordinate": {
+      "latitude": 58.14011274420721,
+      "longitude": 12.010509643408128,
+      "error_km": 54.44709812601972
+    },
+    "baseline_flow": {
+      "latitude": 56.5085443637441,
+      "longitude": 10.658567362162598,
+      "error_km": 149.70483911169057,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 10,
+      "representative_sample": 42,
+      "waypoints": 8,
+      "median_sample_radius_km": 59.286048889160156,
+      "p90_sample_radius_km": 137.6000518798828,
+      "uncertainty_semimajor_km": 67.95966955219289,
+      "uncertainty_semiminor_km": 52.01420939687186
+    },
+    "scheduled_flow": {
+      "latitude": 57.05062416841822,
+      "longitude": 11.04269117835104,
+      "error_km": 86.87637679994053,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 10,
+      "representative_sample": 42,
+      "waypoints": 8,
+      "median_sample_radius_km": 81.51998138427734,
+      "p90_sample_radius_km": 134.8043212890625,
+      "uncertainty_semimajor_km": 71.38842122198109,
+      "uncertainty_semiminor_km": 61.66660397511597
+    }
+  },
+  {
+    "image_id": "503298854365842",
+    "region": "umea",
+    "actual": {
+      "latitude": 63.779250001279,
+      "longitude": 20.386935015073
+    },
+    "baseline_coordinate": {
+      "latitude": 62.94494420709035,
+      "longitude": 19.913871801804373,
+      "error_km": 95.7209010494033
+    },
+    "scheduled_coordinate": {
+      "latitude": 63.84829423993026,
+      "longitude": 20.007877650968002,
+      "error_km": 20.122213498594327
+    },
+    "baseline_flow": {
+      "latitude": 63.396791537779514,
+      "longitude": 20.015070226126593,
+      "error_km": 46.33444269017608,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 11,
+      "representative_sample": 7,
+      "waypoints": 8,
+      "median_sample_radius_km": 54.24370574951172,
+      "p90_sample_radius_km": 111.69804382324219,
+      "uncertainty_semimajor_km": 74.44246936273251,
+      "uncertainty_semiminor_km": 27.817286370188132
+    },
+    "scheduled_flow": {
+      "latitude": 63.06220233693842,
+      "longitude": 19.828352074699932,
+      "error_km": 84.43590375775848,
+      "samples": 64,
+      "steps": 80,
+      "guidance_scale": 1.0,
+      "seed": 11,
+      "representative_sample": 26,
+      "waypoints": 8,
+      "median_sample_radius_km": 44.853816986083984,
+      "p90_sample_radius_km": 91.7464599609375,
+      "uncertainty_semimajor_km": 64.46017050056574,
+      "uncertainty_semiminor_km": 10.575349171288405
+    }
+  }
+]

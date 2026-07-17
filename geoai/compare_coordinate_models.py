@@ -190,6 +190,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--coordinate-learning-rate", type=float, default=3e-4)
     parser.add_argument("--flow-learning-rate", type=float, default=3e-4)
     parser.add_argument("--encoder-learning-rate", type=float, default=1e-5)
+    parser.add_argument("--lr-scheduler", choices=("none", "plateau"), default="none")
+    parser.add_argument("--lr-reduction-factor", type=float, default=0.3)
+    parser.add_argument("--lr-scheduler-patience", type=int, default=8)
+    parser.add_argument("--lr-scheduler-threshold", type=float, default=0.005)
+    parser.add_argument("--lr-scheduler-cooldown", type=int, default=2)
+    parser.add_argument("--minimum-lr-ratio", type=float, default=0.01)
     parser.add_argument("--flow-weight-decay", type=float, default=1e-4)
     parser.add_argument("--hidden-dim", type=int, default=256)
     parser.add_argument("--blocks", type=int, default=4)
@@ -405,7 +411,38 @@ def _signature(args) -> dict:
         "stable_evaluations",
         "amp",
     )
-    return {key: getattr(args, key) for key in keys}
+    signature = {key: getattr(args, key) for key in keys}
+    # Preserve version-1 fixed-LR signatures so existing baseline states remain resumable.
+    if args.lr_scheduler != "none":
+        signature.update(
+            lr_scheduler=args.lr_scheduler,
+            lr_reduction_factor=args.lr_reduction_factor,
+            lr_scheduler_patience=args.lr_scheduler_patience,
+            lr_scheduler_threshold=args.lr_scheduler_threshold,
+            lr_scheduler_cooldown=args.lr_scheduler_cooldown,
+            minimum_lr_ratio=args.minimum_lr_ratio,
+        )
+    return signature
+
+
+def _new_lr_scheduler(optimizer, args):
+    if args.lr_scheduler == "none":
+        return None
+    minimum_lrs = [group["lr"] * args.minimum_lr_ratio for group in optimizer.param_groups]
+    return torch.optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer,
+        mode="min",
+        factor=args.lr_reduction_factor,
+        patience=args.lr_scheduler_patience,
+        threshold=args.lr_scheduler_threshold,
+        threshold_mode="rel",
+        cooldown=args.lr_scheduler_cooldown,
+        min_lr=minimum_lrs,
+    )
+
+
+def _learning_rates(optimizer) -> list[float]:
+    return [float(group["lr"]) for group in optimizer.param_groups]
 
 
 def _new_coordinate_model(*, pretrained: bool):
@@ -428,6 +465,8 @@ def _save_experiment_state(
     coordinate_optimizer,
     flow_optimizer,
     scaler,
+    coordinate_scheduler=None,
+    flow_scheduler=None,
 ):
     payload = {
         **state,
@@ -439,6 +478,9 @@ def _save_experiment_state(
         "torch_rng_state": torch.get_rng_state(),
         "python_rng_state": random.getstate(),
     }
+    if coordinate_scheduler is not None:
+        payload["coordinate_scheduler"] = coordinate_scheduler.state_dict()
+        payload["flow_scheduler"] = flow_scheduler.state_dict()
     if torch.cuda.is_available():
         payload["cuda_rng_states"] = torch.cuda.get_rng_state_all()
     _atomic_torch_save(payload, state_path)
@@ -527,6 +569,17 @@ def _validate_arguments(args) -> None:
             raise SystemExit(f"--{name.replace('_', '-')} must be positive")
     if args.flow_weight_decay < 0:
         raise SystemExit("--flow-weight-decay cannot be negative")
+    if args.lr_scheduler != "none":
+        if not 0 < args.lr_reduction_factor < 1:
+            raise SystemExit("--lr-reduction-factor must be between 0 and 1")
+        if args.lr_scheduler_patience < 0:
+            raise SystemExit("--lr-scheduler-patience cannot be negative")
+        if args.lr_scheduler_threshold < 0:
+            raise SystemExit("--lr-scheduler-threshold cannot be negative")
+        if args.lr_scheduler_cooldown < 0:
+            raise SystemExit("--lr-scheduler-cooldown cannot be negative")
+        if not 0 < args.minimum_lr_ratio <= 1:
+            raise SystemExit("--minimum-lr-ratio must be between 0 and 1")
     if args.minimum_epochs > args.maximum_epochs:
         raise SystemExit("--minimum-epochs cannot exceed --maximum-epochs")
     if args.convergence_window > args.maximum_epochs:
@@ -604,6 +657,8 @@ def main() -> None:
         ],
         weight_decay=args.flow_weight_decay,
     )
+    coordinate_scheduler = _new_lr_scheduler(coordinate_optimizer, args)
+    flow_scheduler = _new_lr_scheduler(flow_optimizer, args)
     amp_enabled = args.amp and using_cuda
     scaler = torch.cuda.amp.GradScaler(enabled=amp_enabled, init_scale=1024.0)
 
@@ -612,6 +667,9 @@ def main() -> None:
         flow_model.load_state_dict(resume_payload.pop("flow_state_dict"))
         coordinate_optimizer.load_state_dict(resume_payload.pop("coordinate_optimizer"))
         flow_optimizer.load_state_dict(resume_payload.pop("flow_optimizer"))
+        if coordinate_scheduler is not None:
+            coordinate_scheduler.load_state_dict(resume_payload.pop("coordinate_scheduler"))
+            flow_scheduler.load_state_dict(resume_payload.pop("flow_scheduler"))
         scaler.load_state_dict(resume_payload.pop("scaler"))
         torch.set_rng_state(resume_payload.pop("torch_rng_state").cpu())
         random.setstate(resume_payload.pop("python_rng_state"))
@@ -668,6 +726,7 @@ def main() -> None:
                 continue
             epoch_seed = args.seed + round_number
             if name == "coordinate":
+                learning_rates = _learning_rates(coordinate_optimizer)
                 loss, elapsed = _train_coordinate_epoch(
                     coordinate_model,
                     train_rows,
@@ -678,6 +737,7 @@ def main() -> None:
                     epoch_seed,
                 )
             else:
+                learning_rates = _learning_rates(flow_optimizer)
                 loss, elapsed = _train_flow_epoch(
                     flow_model,
                     train_rows,
@@ -690,7 +750,11 @@ def main() -> None:
                 )
             state[name]["epoch"] += 1
             state[name]["cumulative_training_seconds"] += elapsed
-            results[name] = {"loss": loss, "elapsed": elapsed}
+            results[name] = {
+                "loss": loss,
+                "elapsed": elapsed,
+                "learning_rates": learning_rates,
+            }
 
         validation_started = time.perf_counter()
         evaluation = _evaluate_both(
@@ -703,6 +767,21 @@ def main() -> None:
             args.seed + 10_000,
         )
         validation_seconds = time.perf_counter() - validation_started
+        if coordinate_scheduler is not None:
+            for name, scheduler, optimizer, metric_key in (
+                ("coordinate", coordinate_scheduler, coordinate_optimizer, "coordinate_metrics"),
+                ("flow", flow_scheduler, flow_optimizer, "flow_metrics"),
+            ):
+                if not active[name]:
+                    continue
+                previous_rates = _learning_rates(optimizer)
+                scheduler.step(evaluation[metric_key]["mean_km"])
+                current_rates = _learning_rates(optimizer)
+                if current_rates != previous_rates:
+                    print(
+                        f"{name} reduced learning rates "
+                        f"from={previous_rates} to={current_rates}"
+                    )
         history_entry = {"round": round_number, "validation_seconds": validation_seconds}
         for name, metric_key in (("coordinate", "coordinate_metrics"), ("flow", "flow_metrics")):
             metrics = evaluation[metric_key]
@@ -719,6 +798,14 @@ def main() -> None:
             }
             if name == "flow":
                 history_entry[name]["validation_energy_score_km"] = metrics["energy_score_km"]
+            if coordinate_scheduler is not None:
+                optimizer = coordinate_optimizer if name == "coordinate" else flow_optimizer
+                history_entry[name]["learning_rates"] = (
+                    results[name]["learning_rates"]
+                    if active[name]
+                    else previous.get("learning_rates")
+                )
+                history_entry[name]["next_learning_rates"] = _learning_rates(optimizer)
         state["history"].append(history_entry)
 
         coordinate_mean = evaluation["coordinate_metrics"]["mean_km"]
@@ -767,6 +854,8 @@ def main() -> None:
             coordinate_optimizer,
             flow_optimizer,
             scaler,
+            coordinate_scheduler,
+            flow_scheduler,
         )
         render_validation_plots(state["history"], output_dir, round_number)
         print(
@@ -815,6 +904,8 @@ def main() -> None:
         coordinate_optimizer,
         flow_optimizer,
         scaler,
+        coordinate_scheduler,
+        flow_scheduler,
     )
     print(f"experiment complete; holdout report={output_dir / 'holdout-report.json'}")
 
